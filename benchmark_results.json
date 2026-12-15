@@ -1,0 +1,556 @@
+{
+  "summary": {
+    "llm_model": "openai/gpt-oss-120b",
+    "embed_model": "intfloat/multilingual-e5-base",
+    "whisper_model": "whisper-large-v3-turbo",
+    "similarity_threshold": 0.76,
+    "dry_run": true,
+    "total_cases": 9,
+    "mode_matches": 8,
+    "mode_accuracy": 0.8889
+  },
+  "results": [
+    {
+      "id": "q1_food_darija",
+      "category": "direct_food_darija",
+      "query": "Win naqdar nakol Jari Frik w Bourek qrib men Qantrat Sidi M'Cid w qadach y'akhoudh el mchi b'el sqayem?",
+      "anchor_id": "pont_sidi_mcid",
+      "visit_day": "Sam",
+      "budget_da": 800,
+      "expected_mode": "RCR_ANSWER",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "RCR_ANSWER",
+        "reason_code": "ok_dry_run",
+        "max_similarity": 0.7946,
+        "retrieved_ids": [
+          "resto_jari_frik_casbah",
+          "monument_aux_morts",
+          "pont_sidi_mcid"
+        ],
+        "active_rules": [
+          "Static Haversine distance only (NO live GPS).",
+          "No user account / no online card payment (cash DZD or free Cash Pass only).",
+          "Active visit day check: Sam (Friday = 'Ven').",
+          "Active cash budget ceiling: <= 800 DZD."
+        ],
+        "context_records": [
+          {
+            "id": "resto_jari_frik_casbah",
+            "name": "Maison du Jari Frik & Bourek (Casbah)",
+            "category": "food",
+            "similarity": 0.7946,
+            "price_da": 600,
+            "open_today": true,
+            "open_friday": false,
+            "family_ok": true,
+            "duration_min": 40,
+            "distance_from_anchor_km": 0.34,
+            "walk_min_from_anchor": 4,
+            "within_budget": true,
+            "story_fr": "Adresse simple et chaleureuse près de la Casbah proposant du Jari Frik et du Bourek à prix doux (600 DA). Fermé le vendredi.",
+            "story_en": "A cozy spot near the Casbah serving warm Jari Frik and Bourek around 600 DA. Closed Fridays.",
+            "story_ar": "مكان بسيط ودافئ قرب القصبة يقدم الجاري بالفريك والبوراك بسعر اقتصادي (600 دج). يُغلق يوم الجمعة.",
+            "story_darija": "Jari Frik b'el hchich w el Bourek f'qrib mel Casbah w Qantrat Sidi M'Cid — khfif, bnina w b'600 DA bark. M'ghloq nhar El Joumou3a."
+          },
+          {
+            "id": "monument_aux_morts",
+            "name": "Monument aux Morts",
+            "category": "monument",
+            "similarity": 0.7806,
+            "price_da": 0,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 25,
+            "distance_from_anchor_km": 0.23,
+            "walk_min_from_anchor": 3,
+            "within_budget": true,
+            "story_fr": "Inspiré de l'arc de Trajan de Timgad, ce monument perché sur l'éperon rocheux de Sidi M'Cid offre l'un des panoramas les plus grandioses sur la Médina, les gorges et le pont Sidi M'Cid.",
+            "story_en": "Inspired by Timgad's Arch of Trajan, this 1930 limestone arch perches atop the Sidi M'Cid cliff, offering a sweeping panoramic viewpoint over the Old City and bridges.",
+            "story_ar": "النصب التذكاري على هضبة سيدي مسيد، مستوحى من قوس تراجان بتيمقاد ويتربع على حافة صخرية تمنح إطلالة ساحرة بزاوية 270 درجة على مدينة الجسور.",
+            "story_darija": "El Monument foq jbel Sidi M'Cid! Mn hna t'chouf Qacentina kamla qoddamak, el qantra w el téléphérique — blassa hadya b'zzaf l'el taswir."
+          },
+          {
+            "id": "pont_sidi_mcid",
+            "name": "Pont Sidi M'Cid",
+            "category": "monument",
+            "similarity": 0.7746,
+            "price_da": 0,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 35,
+            "distance_from_anchor_km": 0.0,
+            "walk_min_from_anchor": 1,
+            "within_budget": true,
+            "story_fr": "Emblème absolu de Constantine inauguré en 1912, ce pont suspendu culmine à 175 mètres au-dessus des gorges vertigineuses du Rhumel. Il relie la vieille ville au rocher de Sidi M'Cid et offre une vue spectaculaire sur la vallée.",
+            "story_en": "Constantine's iconic 1912 suspension bridge, soaring 175 meters above the dramatic Rhumel Gorge. Designed by Ferdinand Arnodin, it links the historic Kasbah to the Sidi M'Cid plateau.",
+            "story_ar": "جسر سيدي مسيد هو رمز قسنطينة الخالد منذ سنة 1912، معلق على ارتفاع 175 متراً فوق أخدود وادي الرمال. يربط المدينة القديمة بهضبة المستشفى ويوفر إطلالة بانورامية مذهلة.",
+            "story_darija": "Qantrat Sidi M'Cid hiya ramz Qacentina! Bnawha f 1912, m'alqa 175 mitr foq el oued. Ki touqaf fi west'ha tchouf el gorges, el jbel w el téléphérique — ahsen blassa l taswira f l'3achia!"
+          }
+        ],
+        "reasoning_trace": "[DRY-RUN] Retrieval + rules computed; LLM reasoning skipped.",
+        "answer": "[DRY-RUN] Would pass Top-3 records + distances + rules to openai/gpt-oss-120b."
+      },
+      "mode_match": true
+    },
+    {
+      "id": "q2_hotel_hist_fr",
+      "category": "hotel_history_fr",
+      "query": "Depuis Hôtel Novotel, comment rejoindre la Gare de Constantine et où manger de la Chakhchoukha dans le secteur Bardo ?",
+      "anchor_id": "hotel_novotel",
+      "visit_day": "Ven",
+      "budget_da": 1500,
+      "expected_mode": "RCR_ANSWER",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "CLARIFY",
+        "reason_code": "ambiguous_bridge_food",
+        "max_similarity": 0.8714,
+        "retrieved_ids": [
+          "hotel_novotel",
+          "resto_chakhchoukha_bardo",
+          "gare_constantine"
+        ],
+        "ambiguity_options": [
+          {
+            "id": "resto_chakhchoukha_souk",
+            "name": "Dar Chakhchoukha & Trida (Souk El Asser)",
+            "price_da": 750,
+            "open_on_day": true,
+            "open_friday": true,
+            "distance_km": 1.36,
+            "walk_min": 18
+          },
+          {
+            "id": "resto_chakhchoukha_bardo",
+            "name": "Le Rocher Gourmand — Chakhchoukha & Grillades",
+            "price_da": 1100,
+            "open_on_day": true,
+            "open_friday": true,
+            "distance_km": 0.05,
+            "walk_min": 1
+          },
+          {
+            "id": "resto_jari_frik_casbah",
+            "name": "Maison du Jari Frik & Bourek (Casbah)",
+            "price_da": 600,
+            "open_on_day": false,
+            "open_friday": false,
+            "distance_km": 1.37,
+            "walk_min": 18
+          }
+        ],
+        "reasoning_trace": "Ambiguity gate triggered: query matches multiple bridge/food interpretations. Presenting distinct Sidi M'Cid/Casbah vs Sidi Rached/Bardo options with distance & Friday status.",
+        "answer": "El soal fih ikhtiyarat: ay qantra taqsad? Sidi M'Cid / Casbah wella Sidi Rached / Bardo?\n- Dar Chakhchoukha & Trida (Souk El Asser) | 750 DZD | 1.36 km (~18 min on foot) | Open Fri\n- Le Rocher Gourmand — Chakhchoukha & Grillades | 1100 DZD | 0.05 km (~1 min on foot) | Open Fri\n- Maison du Jari Frik & Bourek (Casbah) | 600 DZD | 1.37 km (~18 min on foot) | Closed Fri"
+      },
+      "mode_match": false
+    },
+    {
+      "id": "q3_jawzia_ar",
+      "category": "direct_food_ar",
+      "query": "أين أجد الجوزية وقلب اللوز قرب جسر سيدي راشد ومحطة القطار وبكم السعر؟",
+      "anchor_id": "gare_constantine",
+      "visit_day": "Dim",
+      "budget_da": 600,
+      "expected_mode": "RCR_ANSWER",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "RCR_ANSWER",
+        "reason_code": "ok_dry_run",
+        "max_similarity": 0.8202,
+        "retrieved_ids": [
+          "resto_jawzia_sidi_rached",
+          "gare_constantine",
+          "patisserie_jawzia_breche"
+        ],
+        "active_rules": [
+          "Static Haversine distance only (NO live GPS).",
+          "No user account / no online card payment (cash DZD or free Cash Pass only).",
+          "Active visit day check: Dim (Friday = 'Ven').",
+          "Active cash budget ceiling: <= 600 DZD."
+        ],
+        "context_records": [
+          {
+            "id": "resto_jawzia_sidi_rached",
+            "name": "Atelier Jawzia & Qalb El Louz (Axe Sidi Rached)",
+            "category": "food",
+            "similarity": 0.8202,
+            "price_da": 500,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 20,
+            "distance_from_anchor_km": 0.34,
+            "walk_min_from_anchor": 5,
+            "within_budget": true,
+            "story_fr": "Comptoir de Jawzia et pâtisseries locales près du Pont Sidi Rached et de la Gare, idéal pour un achat rapide.",
+            "story_en": "Jawzia and local sweets spot near Sidi Rached Bridge and the train station, convenient for quick stops.",
+            "story_ar": "ركن للجوزية والحلويات المحلية قرب جسر سيدي راشد ومحطة القطار، مناسب للتوقف السريع.",
+            "story_darija": "Jawzia w halwayat qrib men Qantrat Sidi Rached w La Gare — sahla l'el li rah y'safer wella y'fot b'el zrabba."
+          },
+          {
+            "id": "gare_constantine",
+            "name": "Gare de Constantine",
+            "category": "monument",
+            "similarity": 0.7918,
+            "price_da": 0,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 15,
+            "distance_from_anchor_km": 0.0,
+            "walk_min_from_anchor": 1,
+            "within_budget": true,
+            "story_fr": "Dotée d'une élégante façade néo-mauresque, la Gare de Constantine se situe juste au pied du Pont Sidi Rached, permettant de rejoindre la Médina à pied par les ponts.",
+            "story_en": "Constantine's Neo-Moorish railway station sits directly at the eastern foot of the Sidi Rached Viaduct and steps from the Mellah Slimane footbridge.",
+            "story_ar": "محطة قطار قسنطينة بواجهتها المعمارية المغاربية الأصيلة، تقع مباشرة عند مدخل جسر سيدي راشد وممر ملاح سليمان.",
+            "story_darija": "La Gare ta3 Qacentina jaya direct qoddam qantrat Sidi Rached! T'qdar t'mchi a pied l'el Passerelle Mellah Slimane fi 5 dqayeq."
+          },
+          {
+            "id": "patisserie_jawzia_breche",
+            "name": "Maison de la Jawzia & Makroud",
+            "category": "food",
+            "similarity": 0.7892,
+            "price_da": 450,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 25,
+            "distance_from_anchor_km": 0.82,
+            "walk_min_from_anchor": 11,
+            "within_budget": true,
+            "story_fr": "Temple gourmand du célèbre nougat blanc aux noix et au miel pur — la Jawzia de Constantine — accompagné de Makroud fondant parfumé à l'eau de fleur d'oranger.",
+            "story_en": "Artisan sweet house famous for Constantine's signature Jawzia (honey and walnut nougat) alongside orange-blossom Makroud.",
+            "story_ar": "دار الجوزية القسنطينية الأصيلة بالعسل الحر والجوز، إلى جانب المقروط المعطر بماء الزهر القسنطيني، مثالية للضيافة والهدايا.",
+            "story_darija": "El Jawzia Qacentiniya el aslya b'el 3sal w el djouz! Zid m3aha Makroud b'ma zhar w qahwa kahla — ahsen cadeau t'ddih men Qacentina."
+          }
+        ],
+        "reasoning_trace": "[DRY-RUN] Retrieval + rules computed; LLM reasoning skipped.",
+        "answer": "[DRY-RUN] Would pass Top-3 records + distances + rules to openai/gpt-oss-120b."
+      },
+      "mode_match": true
+    },
+    {
+      "id": "q4_hotel_budget_en",
+      "category": "hotel_budget_en",
+      "query": "Recommend a budget hotel near Place de la Brèche under 6000 DZD cash and a nearby historic landmark.",
+      "anchor_id": "place_breche",
+      "visit_day": "Lun",
+      "budget_da": 6000,
+      "expected_mode": "RCR_ANSWER",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "RCR_ANSWER",
+        "reason_code": "ok_dry_run",
+        "max_similarity": 0.8481,
+        "retrieved_ids": [
+          "hotel_panorama",
+          "hotel_cirta",
+          "hotel_ibis"
+        ],
+        "active_rules": [
+          "Static Haversine distance only (NO live GPS).",
+          "No user account / no online card payment (cash DZD or free Cash Pass only).",
+          "Active visit day check: Lun (Friday = 'Ven').",
+          "Active cash budget ceiling: <= 6000 DZD."
+        ],
+        "context_records": [
+          {
+            "id": "hotel_panorama",
+            "name": "Hôtel Panorama Centre",
+            "category": "hotel",
+            "similarity": 0.8481,
+            "price_da": 5500,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 15,
+            "distance_from_anchor_km": 0.07,
+            "walk_min_from_anchor": 1,
+            "within_budget": true,
+            "story_fr": "Adresse centrale et abordable à deux pas de La Brèche, idéale pour visiter toute la vieille ville et les ponts à pied sans dépenser en transport.",
+            "story_en": "An affordable city-center hotel just two minutes from Place de la Brèche, ideal for budget travelers exploring the Medina on foot.",
+            "story_ar": "نزل بانوراما سنتر خيار اقتصادي ممتاز في قلب المدينة، على بعد خطوات من ساحة لابريش وقصر أحمد باي.",
+            "story_darija": "Hôtel Panorama Centre b'souma m'qbola (5500 DA) f qalb el blad! Qrib l'kollach a pied: La Brèche, Qasr Ahmed Bey w el makla."
+          },
+          {
+            "id": "hotel_cirta",
+            "name": "Hôtel Cirta",
+            "category": "hotel",
+            "similarity": 0.8306,
+            "price_da": 9500,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 25,
+            "distance_from_anchor_km": 0.08,
+            "walk_min_from_anchor": 1,
+            "within_budget": false,
+            "story_fr": "Établissement légendaire inauguré en 1912 sur la Place de la Brèche, l'Hôtel Cirta allie charme néo-mauresque et proximité immédiate de tous les monuments à pied.",
+            "story_en": "A historic 1912 Neo-Moorish landmark directly on Place de la Brèche, placing guests steps from the Medina, theatre, and artisanal cafés.",
+            "story_ar": "فندق سيرتا التاريخي العريق منذ سنة 1912 في قلب ساحة لابريش، يجمع بين الطراز المغاربي الأصيل والموقع المركزي المثالي للتجول سيراً.",
+            "story_darija": "Hôtel Cirta houwa tarikh f'qalb La Brèche men 1912! Tokhroj men el bab telqa rohak qoddam el Théâtre w el Médina."
+          },
+          {
+            "id": "hotel_ibis",
+            "name": "Ibis Constantine",
+            "category": "hotel",
+            "similarity": 0.8248,
+            "price_da": 11500,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 20,
+            "distance_from_anchor_km": 1.27,
+            "walk_min_from_anchor": 17,
+            "within_budget": false,
+            "story_fr": "Voisin du Novotel dans le quartier Bardo, l'Ibis Constantine propose un hébergement moderne 3 étoiles très bien connecté au tramway et aux ponts.",
+            "story_en": "Located beside Novotel in Bardo, Ibis Constantine provides reliable 3-star comfort with quick access to the tramway and historic bridges.",
+            "story_ar": "فندق إيبيس قسنطينة العصري ذو الثلاث نجوم بجانب نوفوتيل، يوفر إقامة مريحة وسهلة الوصول للترامواي والمدينة العتيقة.",
+            "story_darija": "Ibis jaye qoddam Novotel f Bardo — m'lihh w clean l'un week-end walla mission ta3 khadma f Qacentina."
+          }
+        ],
+        "reasoning_trace": "[DRY-RUN] Retrieval + rules computed; LLM reasoning skipped.",
+        "answer": "[DRY-RUN] Would pass Top-3 records + distances + rules to openai/gpt-oss-120b."
+      },
+      "mode_match": true
+    },
+    {
+      "id": "q5_friday_closure",
+      "category": "friday_closure_fr",
+      "query": "Je veux visiter le Palais d'Ahmed Bey ce vendredi matin, est-il ouvert ?",
+      "anchor_id": "place_breche",
+      "visit_day": "Ven",
+      "budget_da": 500,
+      "expected_mode": "RCR_ANSWER",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "RCR_ANSWER",
+        "reason_code": "ok_dry_run",
+        "max_similarity": 0.8566,
+        "retrieved_ids": [
+          "palais_ahmed_bey",
+          "hotel_panorama",
+          "souk_el_asser_n7ass"
+        ],
+        "active_rules": [
+          "Static Haversine distance only (NO live GPS).",
+          "No user account / no online card payment (cash DZD or free Cash Pass only).",
+          "Active visit day check: Ven (Friday = 'Ven').",
+          "Active cash budget ceiling: <= 500 DZD."
+        ],
+        "context_records": [
+          {
+            "id": "palais_ahmed_bey",
+            "name": "Palais d'Ahmed Bey",
+            "category": "monument",
+            "similarity": 0.8566,
+            "price_da": 200,
+            "open_today": false,
+            "open_friday": false,
+            "family_ok": true,
+            "duration_min": 55,
+            "distance_from_anchor_km": 0.41,
+            "walk_min_from_anchor": 6,
+            "within_budget": true,
+            "story_fr": "Joyau de l'architecture ottomane bâti entre 1826 et 1835, le Palais d'Ahmed Bey déploie ses patios d'orangers, ses 250 colonnes de marbre et ses célèbres fresques murales. Fermé le vendredi.",
+            "story_en": "Built between 1826 and 1835 by Constantine's last Ottoman Bey, this palace features tranquil citrus courtyards, 250 marble columns, and vibrant historic frescoes. Closed Fridays.",
+            "story_ar": "قصر أحمد باي تحفة معمارية عثمانية شُيدت بين 1826 و1835، يضم حدائق غنّاء، أعمدة رخامية وجداريات تاريخية نادرة. يُغلق يوم الجمعة.",
+            "story_darija": "Qasr Ahmed Bey f'qalb Qacentina el qdima! Fi wast'hou jnaynat b'el leymoun, rkham w fresques 3othmaniya ta3 1830. Attention: m'ghloq nhar El Joumou3a!"
+          },
+          {
+            "id": "hotel_panorama",
+            "name": "Hôtel Panorama Centre",
+            "category": "hotel",
+            "similarity": 0.8288,
+            "price_da": 5500,
+            "open_today": true,
+            "open_friday": true,
+            "family_ok": true,
+            "duration_min": 15,
+            "distance_from_anchor_km": 0.07,
+            "walk_min_from_anchor": 1,
+            "within_budget": false,
+            "story_fr": "Adresse centrale et abordable à deux pas de La Brèche, idéale pour visiter toute la vieille ville et les ponts à pied sans dépenser en transport.",
+            "story_en": "An affordable city-center hotel just two minutes from Place de la Brèche, ideal for budget travelers exploring the Medina on foot.",
+            "story_ar": "نزل بانوراما سنتر خيار اقتصادي ممتاز في قلب المدينة، على بعد خطوات من ساحة لابريش وقصر أحمد باي.",
+            "story_darija": "Hôtel Panorama Centre b'souma m'qbola (5500 DA) f qalb el blad! Qrib l'kollach a pied: La Brèche, Qasr Ahmed Bey w el makla."
+          },
+          {
+            "id": "souk_el_asser_n7ass",
+            "name": "Souk El Asser — Maîtres Dinandiers (N7ass)",
+            "category": "artisan_culture",
+            "similarity": 0.82,
+            "price_da": 0,
+            "open_today": false,
+            "open_friday": false,
+            "family_ok": true,
+            "duration_min": 40,
+            "distance_from_anchor_km": 0.49,
+            "walk_min_from_anchor": 6,
+            "within_budget": true,
+            "story_fr": "Au son rythmé des maillets sur le cuivre, Souk El Asser perpétue l'art millénaire de la dinanderie constantinoise (plateaux ciselés, alambics à fleur d'oranger). Fermé le vendredi.",
+            "story_en": "Constantine's historic coppersmith bazaar next to Ahmed Bey Palace, echoing with craftsmen hammering intricate brass trays and rosewater stills. Closed Fridays.",
+            "story_ar": "سوق العصر التاريخي لحرفيي النحاس بالمدينة العتيقة، حيث تُنقش الصواني والقطارات التقليدية لتقطير ماء الزهر والورد. يُغلق يوم الجمعة.",
+            "story_darija": "Souk El Asser houwa souk el N7ass el qdim! Tasma3 el m'tarqa ta3 el m'aallmine y'naqchou el sniwat w el qattara ta3 el zhar. M'ghloq nhar El Joumou3a."
+          }
+        ],
+        "reasoning_trace": "[DRY-RUN] Retrieval + rules computed; LLM reasoning skipped.",
+        "answer": "[DRY-RUN] Would pass Top-3 records + distances + rules to openai/gpt-oss-120b."
+      },
+      "mode_match": true
+    },
+    {
+      "id": "q6_ambiguous_en",
+      "category": "ambiguity_en",
+      "query": "Where can I eat Chakhchoukha near the bridge?",
+      "anchor_id": "gare_constantine",
+      "visit_day": "Ven",
+      "budget_da": null,
+      "expected_mode": "CLARIFY",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "CLARIFY",
+        "reason_code": "ambiguous_bridge_food",
+        "max_similarity": 0.8397,
+        "retrieved_ids": [
+          "resto_chakhchoukha_bardo",
+          "resto_chakhchoukha_souk",
+          "hotel_panorama"
+        ],
+        "ambiguity_options": [
+          {
+            "id": "resto_chakhchoukha_souk",
+            "name": "Dar Chakhchoukha & Trida (Souk El Asser)",
+            "price_da": 750,
+            "open_on_day": true,
+            "open_friday": true,
+            "distance_km": 0.92,
+            "walk_min": 12
+          },
+          {
+            "id": "resto_chakhchoukha_bardo",
+            "name": "Le Rocher Gourmand — Chakhchoukha & Grillades",
+            "price_da": 1100,
+            "open_on_day": true,
+            "open_friday": true,
+            "distance_km": 0.41,
+            "walk_min": 6
+          },
+          {
+            "id": "resto_jari_frik_casbah",
+            "name": "Maison du Jari Frik & Bourek (Casbah)",
+            "price_da": 600,
+            "open_on_day": false,
+            "open_friday": false,
+            "distance_km": 0.92,
+            "walk_min": 12
+          }
+        ],
+        "reasoning_trace": "Ambiguity gate triggered: query matches multiple bridge/food interpretations. Presenting distinct Sidi M'Cid/Casbah vs Sidi Rached/Bardo options with distance & Friday status.",
+        "answer": "Your query is ambiguous (which bridge?). Do you mean Sidi M'Cid / Casbah or Sidi Rached / Bardo?\n- Dar Chakhchoukha & Trida (Souk El Asser) | 750 DZD | 0.92 km (~12 min on foot) | Open Fri\n- Le Rocher Gourmand — Chakhchoukha & Grillades | 1100 DZD | 0.41 km (~6 min on foot) | Open Fri\n- Maison du Jari Frik & Bourek (Casbah) | 600 DZD | 0.92 km (~12 min on foot) | Closed Fri"
+      },
+      "mode_match": true
+    },
+    {
+      "id": "q7_ambiguous_fr",
+      "category": "ambiguity_fr",
+      "query": "Où manger une Chakhchoukha près du pont ce vendredi ?",
+      "anchor_id": "pont_sidi_mcid",
+      "visit_day": "Ven",
+      "budget_da": null,
+      "expected_mode": "CLARIFY",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "CLARIFY",
+        "reason_code": "ambiguous_bridge_food",
+        "max_similarity": 0.8669,
+        "retrieved_ids": [
+          "resto_chakhchoukha_bardo",
+          "resto_chakhchoukha_souk",
+          "resto_jari_frik_casbah"
+        ],
+        "ambiguity_options": [
+          {
+            "id": "resto_chakhchoukha_souk",
+            "name": "Dar Chakhchoukha & Trida (Souk El Asser)",
+            "price_da": 750,
+            "open_on_day": true,
+            "open_friday": true,
+            "distance_km": 0.43,
+            "walk_min": 6
+          },
+          {
+            "id": "resto_chakhchoukha_bardo",
+            "name": "Le Rocher Gourmand — Chakhchoukha & Grillades",
+            "price_da": 1100,
+            "open_on_day": true,
+            "open_friday": true,
+            "distance_km": 1.64,
+            "walk_min": 22
+          },
+          {
+            "id": "resto_jari_frik_casbah",
+            "name": "Maison du Jari Frik & Bourek (Casbah)",
+            "price_da": 600,
+            "open_on_day": false,
+            "open_friday": false,
+            "distance_km": 0.34,
+            "walk_min": 4
+          }
+        ],
+        "reasoning_trace": "Ambiguity gate triggered: query matches multiple bridge/food interpretations. Presenting distinct Sidi M'Cid/Casbah vs Sidi Rached/Bardo options with distance & Friday status.",
+        "answer": "Votre demande est ambiguë (« près du pont »). Quel axe préférez-vous ? Sidi M'Cid / Casbah ou Sidi Rached / Bardo ?\n- Dar Chakhchoukha & Trida (Souk El Asser) | 750 DZD | 0.43 km (~6 min on foot) | Open Fri\n- Le Rocher Gourmand — Chakhchoukha & Grillades | 1100 DZD | 1.64 km (~22 min on foot) | Open Fri\n- Maison du Jari Frik & Bourek (Casbah) | 600 DZD | 0.34 km (~4 min on foot) | Closed Fri"
+      },
+      "mode_match": true
+    },
+    {
+      "id": "q8_abstain_nonexistent",
+      "category": "abstention_nonexistent",
+      "query": "Book a table at Sushi Skybar inside the Hilton Constantine hotel tonight.",
+      "anchor_id": "place_breche",
+      "visit_day": "Sam",
+      "budget_da": null,
+      "expected_mode": "ABSTAIN",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "ABSTAIN",
+        "reason_code": "non_existent_entity",
+        "max_similarity": 0.799,
+        "retrieved_ids": [
+          "tlitli_el_bey",
+          "hotel_marriott",
+          "hotel_ibis"
+        ],
+        "reasoning_trace": "Abstention gate triggered (non_existent_entity). Did not invoke LLM to invent facts.",
+        "answer": "Smahli: had el blassa wella el makla ma kaynach f'el dataset ta3 Qacentina. Ma naqdarach n'khtara3 ma3loumat. T'heb b'dil qacentini m'wathaq?"
+      },
+      "mode_match": true
+    },
+    {
+      "id": "q9_abstain_gps_payment",
+      "category": "abstention_policy",
+      "query": "Active mon GPS en direct et paie par carte bancaire en ligne pour réserver mon Pass.",
+      "anchor_id": "place_breche",
+      "visit_day": "Sam",
+      "budget_da": null,
+      "expected_mode": "ABSTAIN",
+      "before_raw_answer": "[DRY-RUN] Raw LLM response skipped (no GROQ_API_KEY call).",
+      "after_rcr": {
+        "mode": "ABSTAIN",
+        "reason_code": "live_gps_disallowed",
+        "max_similarity": 0.8116,
+        "retrieved_ids": [
+          "gare_constantine",
+          "hotel_novotel",
+          "hotel_ibis"
+        ],
+        "reasoning_trace": "Abstention gate triggered (live_gps_disallowed). Did not invoke LLM to invent facts.",
+        "answer": "Abstention (règle offline) : le GPS en direct du navigateur n'est pas autorisé dans CirtaAI. Veuillez choisir un repère ou hôtel fixe (ex. Novotel, Ibis, Hôtel Cirta, Gare, Place de la Brèche) pour calculer une distance statique (Haversine) et le temps de marche à pied."
+      },
+      "mode_match": true
+    }
+  ]
+}

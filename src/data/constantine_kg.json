@@ -6,10 +6,24 @@
     "lat": 36.3719,
     "lng": 6.6143,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 35,
-    "nearby_ids": ["monument_aux_morts", "musee_cirta", "telepherique_constantine", "gorges_rhumel", "passerelle_mellah_slimane"],
+    "nearby_ids": [
+      "monument_aux_morts",
+      "musee_cirta",
+      "telepherique_constantine",
+      "gorges_rhumel",
+      "passerelle_mellah_slimane"
+    ],
     "best_lighting": "golden_hour",
     "crowd_default": "Moderate",
     "visual_cue": "Depuis le CHU ou le Boulevard de l'Abîme, suivez les câbles d'acier blancs et les deux grands pylônes en pierre qui surplombent le vide à 175 m.",
@@ -32,10 +46,24 @@
     "lat": 36.3637,
     "lng": 6.6132,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 30,
-    "nearby_ids": ["gare_constantine", "palais_ahmed_bey", "passerelle_mellah_slimane", "pont_salah_bey", "hotel_cirta"],
+    "nearby_ids": [
+      "gare_constantine",
+      "palais_ahmed_bey",
+      "passerelle_mellah_slimane",
+      "pont_salah_bey",
+      "hotel_cirta"
+    ],
     "best_lighting": "morning",
     "crowd_default": "Packed",
     "visual_cue": "En descendant depuis la Gare ou Souika, repérez la longue file de 27 arches en pierre calcaire blonde traversant le ravin en courbe.",
@@ -58,10 +86,24 @@
     "lat": 36.3666,
     "lng": 6.6149,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 25,
-    "nearby_ids": ["atelier_gandoura_qatifa", "pont_sidi_rached", "gare_constantine", "palais_ahmed_bey", "pont_sidi_mcid"],
+    "nearby_ids": [
+      "atelier_gandoura_qatifa",
+      "pont_sidi_rached",
+      "gare_constantine",
+      "palais_ahmed_bey",
+      "pont_sidi_mcid"
+    ],
     "best_lighting": "golden_hour",
     "crowd_default": "Moderate",
     "visual_cue": "Prenez la rue Mellah Slimane depuis la place des Martyrs ; l'entrée piétonne descend vers l'ascenseur panoramique et le tablier suspendu métallique.",
@@ -84,10 +126,23 @@
     "lat": 36.3578,
     "lng": 6.6129,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 25,
-    "nearby_ids": ["pont_sidi_rached", "hotel_novotel", "hotel_ibis", "place_breche"],
+    "nearby_ids": [
+      "pont_sidi_rached",
+      "hotel_novotel",
+      "hotel_ibis",
+      "place_breche"
+    ],
     "best_lighting": "golden_hour",
     "crowd_default": "Moderate",
     "visual_cue": "Visible depuis la Corniche ou le Plateau du Mansourah : cherchez ses deux mâts blancs inclinés à haubans illuminés le soir.",
@@ -110,10 +165,23 @@
     "lat": 36.3679,
     "lng": 6.6128,
     "price_da": 200,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu"
+    ],
     "family_ok": true,
     "duration_min": 55,
-    "nearby_ids": ["souk_el_asser_n7ass", "resto_chakhchoukha_souk", "place_breche", "pont_sidi_rached", "passerelle_mellah_slimane"],
+    "nearby_ids": [
+      "souk_el_asser_n7ass",
+      "resto_chakhchoukha_souk",
+      "place_breche",
+      "pont_sidi_rached",
+      "passerelle_mellah_slimane"
+    ],
     "best_lighting": "morning",
     "crowd_default": "Moderate",
     "visual_cue": "Au cœur de la vieille ville près de la place Si El Haouès, cherchez le grand portail sculpté en bois de cèdre juste à côté de Souk El Asser.",
@@ -136,10 +204,22 @@
     "lat": 36.3638,
     "lng": 6.6056,
     "price_da": 200,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu"
+    ],
     "family_ok": true,
     "duration_min": 60,
-    "nearby_ids": ["place_breche", "hotel_cirta", "theatre_regional_constantine", "palais_culture_malek_haddad"],
+    "nearby_ids": [
+      "place_breche",
+      "hotel_cirta",
+      "theatre_regional_constantine",
+      "palais_culture_malek_haddad"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Quiet",
     "visual_cue": "Sur la colline du Koudiat-Aty (avenue du 1er Novembre), repérez le bâtiment néoclassique blanc avec son fronton sculpté et ses jardins de stèles.",
@@ -162,10 +242,23 @@
     "lat": 36.3465,
     "lng": 6.6033,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 50,
-    "nearby_ids": ["hotel_ibis", "hotel_novotel", "pont_salah_bey", "hotel_marriott"],
+    "nearby_ids": [
+      "hotel_ibis",
+      "hotel_novotel",
+      "pont_salah_bey",
+      "hotel_marriott"
+    ],
     "best_lighting": "golden_hour",
     "crowd_default": "Moderate",
     "visual_cue": "Ses deux minarets jumeaux de 107 mètres dominent tout le sud de Constantine ; accès direct par le boulevard de l'Université.",
@@ -188,10 +281,22 @@
     "lat": 36.3738,
     "lng": 6.6152,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 25,
-    "nearby_ids": ["pont_sidi_mcid", "telepherique_constantine", "gorges_rhumel"],
+    "nearby_ids": [
+      "pont_sidi_mcid",
+      "telepherique_constantine",
+      "gorges_rhumel"
+    ],
     "best_lighting": "golden_hour",
     "crowd_default": "Quiet",
     "visual_cue": "Traversez le Pont Sidi M'Cid côté nord et montez à droite sur l'esplanade rocheuse jusqu'au grand arc de triomphe romain blanc.",
@@ -214,10 +319,20 @@
     "lat": 36.4631,
     "lng": 6.4847,
     "price_da": 200,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu"
+    ],
     "family_ok": true,
     "duration_min": 90,
-    "nearby_ids": ["pont_sidi_mcid", "musee_cirta"],
+    "nearby_ids": [
+      "pont_sidi_mcid",
+      "musee_cirta"
+    ],
     "best_lighting": "morning",
     "crowd_default": "Quiet",
     "visual_cue": "À 30 km au nord-ouest via Beni Hamidene : cité antique rougeâtre construite en terrasses sur le flanc rocheux face aux gorges.",
@@ -240,10 +355,23 @@
     "lat": 36.3694,
     "lng": 6.6147,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 40,
-    "nearby_ids": ["pont_sidi_mcid", "passerelle_mellah_slimane", "pont_sidi_rached", "monument_aux_morts"],
+    "nearby_ids": [
+      "pont_sidi_mcid",
+      "passerelle_mellah_slimane",
+      "pont_sidi_rached",
+      "monument_aux_morts"
+    ],
     "best_lighting": "morning",
     "crowd_default": "Moderate",
     "visual_cue": "Observez le fond du canyon depuis le balcon de la Corniche sous Sidi M'Cid : parois calcaires verticales et arches naturelles creusées par l'oued.",
@@ -266,10 +394,23 @@
     "lat": 36.3696,
     "lng": 6.6114,
     "price_da": 30,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 20,
-    "nearby_ids": ["pont_sidi_mcid", "monument_aux_morts", "place_breche", "palais_ahmed_bey"],
+    "nearby_ids": [
+      "pont_sidi_mcid",
+      "monument_aux_morts",
+      "place_breche",
+      "palais_ahmed_bey"
+    ],
     "best_lighting": "golden_hour",
     "crowd_default": "Moderate",
     "visual_cue": "En haut de la rue Tatache Belkacem (côté Médina), repérez la gare vitrée moderne et les cabines rouges survolant les gorges vers Emir Abdelkader.",
@@ -292,10 +433,24 @@
     "lat": 36.3653,
     "lng": 6.6095,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 20,
-    "nearby_ids": ["theatre_regional_constantine", "hotel_cirta", "patisserie_jawzia_breche", "cafe_nedjma_didouche", "palais_ahmed_bey"],
+    "nearby_ids": [
+      "theatre_regional_constantine",
+      "hotel_cirta",
+      "patisserie_jawzia_breche",
+      "cafe_nedjma_didouche",
+      "palais_ahmed_bey"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Packed",
     "visual_cue": "Le grand carrefour central de Constantine bordé par le Théâtre Régional, la Poste Centrale et l'Hôtel Cirta.",
@@ -318,10 +473,23 @@
     "lat": 36.3612,
     "lng": 6.6177,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 15,
-    "nearby_ids": ["pont_sidi_rached", "passerelle_mellah_slimane", "hotel_novotel", "hotel_ibis"],
+    "nearby_ids": [
+      "pont_sidi_rached",
+      "passerelle_mellah_slimane",
+      "hotel_novotel",
+      "hotel_ibis"
+    ],
     "best_lighting": "morning",
     "crowd_default": "Moderate",
     "visual_cue": "Au pied du Pont Sidi Rached côté est, façade néo-mauresque à arcades face au square ferroviaire.",
@@ -344,10 +512,22 @@
     "lat": 36.3418,
     "lng": 6.6256,
     "price_da": 22000,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 30,
-    "nearby_ids": ["mosquee_emir_abdelkader", "pont_salah_bey", "hotel_hocine"],
+    "nearby_ids": [
+      "mosquee_emir_abdelkader",
+      "pont_salah_bey",
+      "hotel_hocine"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Quiet",
     "visual_cue": "Sur la route de Ziadia / Cité Zouaghi, grand complexe hôtelier blanc 5 étoiles visible depuis la corniche sud.",
@@ -370,10 +550,23 @@
     "lat": 36.3571,
     "lng": 6.6184,
     "price_da": 15500,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 20,
-    "nearby_ids": ["hotel_ibis", "pont_salah_bey", "gare_constantine", "pont_sidi_rached"],
+    "nearby_ids": [
+      "hotel_ibis",
+      "pont_salah_bey",
+      "gare_constantine",
+      "pont_sidi_rached"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Moderate",
     "visual_cue": "Quartier Bardo / Bellevue : tour moderne vitrée accolée à l'Ibis juste à la sortie du pont Salah Bey.",
@@ -396,10 +589,23 @@
     "lat": 36.3568,
     "lng": 6.6189,
     "price_da": 11500,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 20,
-    "nearby_ids": ["hotel_novotel", "pont_salah_bey", "gare_constantine", "mosquee_emir_abdelkader"],
+    "nearby_ids": [
+      "hotel_novotel",
+      "pont_salah_bey",
+      "gare_constantine",
+      "mosquee_emir_abdelkader"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Moderate",
     "visual_cue": "Juste à côté du Novotel à Bardo, façade rouge et blanche caractéristique face à l'axe du viaduc Salah Bey.",
@@ -422,10 +628,24 @@
     "lat": 36.3647,
     "lng": 6.6091,
     "price_da": 9500,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 25,
-    "nearby_ids": ["place_breche", "theatre_regional_constantine", "musee_cirta", "patisserie_jawzia_breche", "cafe_nedjma_didouche"],
+    "nearby_ids": [
+      "place_breche",
+      "theatre_regional_constantine",
+      "musee_cirta",
+      "patisserie_jawzia_breche",
+      "cafe_nedjma_didouche"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Moderate",
     "visual_cue": "Directement sur la Place de la Brèche, bâtiment historique de style néo-mauresque aux coupoles et arcades blanches.",
@@ -448,10 +668,21 @@
     "lat": 36.3279,
     "lng": 6.6172,
     "price_da": 12000,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 20,
-    "nearby_ids": ["mosquee_emir_abdelkader", "hotel_marriott"],
+    "nearby_ids": [
+      "mosquee_emir_abdelkader",
+      "hotel_marriott"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Quiet",
     "visual_cue": "Sur le boulevard principal d'Ali Mendjeli / Zouaghi Slimane, grand bâtiment vitré près des arrêts de tramway.",
@@ -474,10 +705,23 @@
     "lat": 36.3659,
     "lng": 6.6098,
     "price_da": 5500,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 15,
-    "nearby_ids": ["place_breche", "hotel_cirta", "palais_ahmed_bey", "tlitli_el_bey"],
+    "nearby_ids": [
+      "place_breche",
+      "hotel_cirta",
+      "palais_ahmed_bey",
+      "tlitli_el_bey"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Moderate",
     "visual_cue": "À deux minutes de la Place de la Brèche vers l'avenue Aouati Mostefa, immeuble urbain central à façade claire.",
@@ -500,10 +744,23 @@
     "lat": 36.3683,
     "lng": 6.6124,
     "price_da": 750,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 45,
-    "nearby_ids": ["palais_ahmed_bey", "souk_el_asser_n7ass", "atelier_gandoura_qatifa", "patisserie_jawzia_breche"],
+    "nearby_ids": [
+      "palais_ahmed_bey",
+      "souk_el_asser_n7ass",
+      "atelier_gandoura_qatifa",
+      "patisserie_jawzia_breche"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Packed",
     "visual_cue": "Dans les ruelles pavées juste derrière le Palais d'Ahmed Bey, suivez l'arôme de la sauce rouge épicée et du beurre fermier (smen).",
@@ -526,10 +783,23 @@
     "lat": 36.3657,
     "lng": 6.6104,
     "price_da": 450,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 25,
-    "nearby_ids": ["place_breche", "cafe_nedjma_didouche", "hotel_cirta", "palais_ahmed_bey"],
+    "nearby_ids": [
+      "place_breche",
+      "cafe_nedjma_didouche",
+      "hotel_cirta",
+      "palais_ahmed_bey"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Moderate",
     "visual_cue": "À l'entrée de la Rue Didouche Mourad (ancienne Rue de France), vitrine garnie de boîtes dorées de Jawzia aux noix.",
@@ -552,10 +822,23 @@
     "lat": 36.3661,
     "lng": 6.6111,
     "price_da": 200,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 30,
-    "nearby_ids": ["patisserie_jawzia_breche", "place_breche", "hotel_cirta", "palais_ahmed_bey"],
+    "nearby_ids": [
+      "patisserie_jawzia_breche",
+      "place_breche",
+      "hotel_cirta",
+      "palais_ahmed_bey"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Moderate",
     "visual_cue": "En descendant la Rue Didouche Mourad depuis La Brèche, repérez les tables en cuivre et l'odeur du café moulu à la cardamome et thé à la menthe.",
@@ -578,10 +861,23 @@
     "lat": 36.3649,
     "lng": 6.6079,
     "price_da": 900,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 50,
-    "nearby_ids": ["place_breche", "hotel_panorama", "musee_cirta", "theatre_regional_constantine"],
+    "nearby_ids": [
+      "place_breche",
+      "hotel_panorama",
+      "musee_cirta",
+      "theatre_regional_constantine"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Moderate",
     "visual_cue": "À l'arrière du Théâtre Régional près de l'avenue Aouati Mostefa, devanture en bois sombre avec menu ardoise.",
@@ -604,10 +900,22 @@
     "lat": 36.3685,
     "lng": 6.6132,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu"
+    ],
     "family_ok": true,
     "duration_min": 40,
-    "nearby_ids": ["palais_ahmed_bey", "resto_chakhchoukha_souk", "atelier_gandoura_qatifa", "passerelle_mellah_slimane"],
+    "nearby_ids": [
+      "palais_ahmed_bey",
+      "resto_chakhchoukha_souk",
+      "atelier_gandoura_qatifa",
+      "passerelle_mellah_slimane"
+    ],
     "best_lighting": "morning",
     "crowd_default": "Packed",
     "visual_cue": "Ruelle couverte attenante au Palais d'Ahmed Bey : laissez-vous guider par le martèlement rythmique du cuivre jaune (N7ass).",
@@ -630,10 +938,22 @@
     "lat": 36.3672,
     "lng": 6.6138,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu"
+    ],
     "family_ok": true,
     "duration_min": 30,
-    "nearby_ids": ["souk_el_asser_n7ass", "passerelle_mellah_slimane", "palais_ahmed_bey", "resto_chakhchoukha_souk"],
+    "nearby_ids": [
+      "souk_el_asser_n7ass",
+      "passerelle_mellah_slimane",
+      "palais_ahmed_bey",
+      "resto_chakhchoukha_souk"
+    ],
     "best_lighting": "morning",
     "crowd_default": "Moderate",
     "visual_cue": "Dans le prolongement de Souk El Asser vers la rue Mellah Slimane, vitrines éclatantes de velours brodés au fil d'or (Fetla et Mejbed).",
@@ -656,10 +976,21 @@
     "lat": 36.3631,
     "lng": 6.6064,
     "price_da": 0,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu"
+    ],
     "family_ok": true,
     "duration_min": 35,
-    "nearby_ids": ["musee_cirta", "theatre_regional_constantine", "place_breche"],
+    "nearby_ids": [
+      "musee_cirta",
+      "theatre_regional_constantine",
+      "place_breche"
+    ],
     "best_lighting": "anytime",
     "crowd_default": "Quiet",
     "visual_cue": "À Koudiat-Aty juste en contrebas du Musée Cirta, vaste bâtiment moderne à esplanade accueillant expositions et concerts.",
@@ -682,10 +1013,23 @@
     "lat": 36.3652,
     "lng": 6.6087,
     "price_da": 500,
-    "open_days": ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"],
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
     "family_ok": true,
     "duration_min": 45,
-    "nearby_ids": ["place_breche", "hotel_cirta", "tlitli_el_bey", "musee_cirta"],
+    "nearby_ids": [
+      "place_breche",
+      "hotel_cirta",
+      "tlitli_el_bey",
+      "musee_cirta"
+    ],
     "best_lighting": "golden_hour",
     "crowd_default": "Moderate",
     "visual_cue": "Sur le côté ouest de la Place de la Brèche, façade monumentale néoclassique à colonnes et fronton sculpté.",
@@ -700,5 +1044,118 @@
     "story_en": "An ornate 1883 Italian-style theatre on Place de la Brèche, famous for hosting enchanting evenings of traditional Malouf music and drama.",
     "source_name": "ONT",
     "trust_level": "Officiel"
+  },
+  {
+    "id": "resto_jari_frik_casbah",
+    "name": "Maison du Jari Frik & Bourek (Casbah)",
+    "category": "food",
+    "lat": 36.3689,
+    "lng": 6.6139,
+    "price_da": 600,
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu"
+    ],
+    "family_ok": true,
+    "duration_min": 40,
+    "nearby_ids": [
+      "pont_sidi_mcid",
+      "palais_ahmed_bey",
+      "souk_el_asser_n7ass"
+    ],
+    "best_lighting": "anytime",
+    "crowd_default": "Moderate",
+    "visual_cue": "À proximité de la Casbah entre le Pont Sidi M'Cid et le Palais d'Ahmed Bey, ruelle calme à l'écart du grand bruit.",
+    "architectural_highlights": [
+      "Spécialité de Jari Frik (soupe au blé vert concassé) et Bourek traditionnel servi chaud.",
+      "Option rapide et abordable (environ 600 DA) près du pont Sidi M'Cid.",
+      "Fermé le vendredi."
+    ],
+    "story_darija": "Jari Frik b'el hchich w el Bourek f'qrib mel Casbah w Qantrat Sidi M'Cid — khfif, bnina w b'600 DA bark. M'ghloq nhar El Joumou3a.",
+    "story_fr": "Adresse simple et chaleureuse près de la Casbah proposant du Jari Frik et du Bourek à prix doux (600 DA). Fermé le vendredi.",
+    "story_ar": "مكان بسيط ودافئ قرب القصبة يقدم الجاري بالفريك والبوراك بسعر اقتصادي (600 دج). يُغلق يوم الجمعة.",
+    "story_en": "A cozy spot near the Casbah serving warm Jari Frik and Bourek around 600 DA. Closed Fridays.",
+    "source_name": "MTA Constantine",
+    "trust_level": "Vérifié"
+  },
+  {
+    "id": "resto_chakhchoukha_bardo",
+    "name": "Le Rocher Gourmand — Chakhchoukha & Grillades",
+    "category": "food",
+    "lat": 36.3575,
+    "lng": 6.6181,
+    "price_da": 1100,
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
+    "family_ok": true,
+    "duration_min": 50,
+    "nearby_ids": [
+      "hotel_novotel",
+      "hotel_ibis",
+      "pont_salah_bey",
+      "gare_constantine"
+    ],
+    "best_lighting": "anytime",
+    "crowd_default": "Moderate",
+    "visual_cue": "Quartier Bardo à deux pas des hôtels Novotel et Ibis et de l'accès vers le Pont Sidi Rached.",
+    "architectural_highlights": [
+      "Propose Chakhchoukha et plats traditionnels près de l'axe Bardo / Pont Sidi Rached / Pont Salah Bey.",
+      "Ouvert tous les jours y compris le vendredi, pratique pour les séjours à l'hôtel.",
+      "Gamme intermédiaire (autour de 1 100 DA)."
+    ],
+    "story_darija": "Qrib men Novotel w Ibis f Bardo w qrib men Qantrat Sidi Rached — fih Chakhchoukha w m'ftouh hta nhar El Joumou3a.",
+    "story_fr": "Table pratique dans le secteur de Bardo près de Novotel, Ibis et de l'axe Sidi Rached / Salah Bey, ouverte le vendredi.",
+    "story_ar": "مطعم عملي في حي باردو قرب نوفوتيل وإيبيس ومحور جسر سيدي راشد وصالح باي، مفتوح يوم الجمعة.",
+    "story_en": "Convenient spot in Bardo near Novotel, Ibis, and the Sidi Rached/Salah Bey axis, open on Fridays.",
+    "source_name": "MTA Constantine",
+    "trust_level": "Vérifié"
+  },
+  {
+    "id": "resto_jawzia_sidi_rached",
+    "name": "Atelier Jawzia & Qalb El Louz (Axe Sidi Rached)",
+    "category": "food",
+    "lat": 36.3629,
+    "lng": 6.6145,
+    "price_da": 500,
+    "open_days": [
+      "Sam",
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven"
+    ],
+    "family_ok": true,
+    "duration_min": 20,
+    "nearby_ids": [
+      "pont_sidi_rached",
+      "gare_constantine",
+      "passerelle_mellah_slimane"
+    ],
+    "best_lighting": "anytime",
+    "crowd_default": "Moderate",
+    "visual_cue": "Entre la Gare et l'approche du Pont Sidi Rached, vitrine de douceurs locales à emporter.",
+    "architectural_highlights": [
+      "Jawzia aux noix et douceurs traditionnelles à emporter près du Pont Sidi Rached et de la Gare.",
+      "Pratique pour les voyageurs en transit ou de passage rapide."
+    ],
+    "story_darija": "Jawzia w halwayat qrib men Qantrat Sidi Rached w La Gare — sahla l'el li rah y'safer wella y'fot b'el zrabba.",
+    "story_fr": "Comptoir de Jawzia et pâtisseries locales près du Pont Sidi Rached et de la Gare, idéal pour un achat rapide.",
+    "story_ar": "ركن للجوزية والحلويات المحلية قرب جسر سيدي راشد ومحطة القطار، مناسب للتوقف السريع.",
+    "story_en": "Jawzia and local sweets spot near Sidi Rached Bridge and the train station, convenient for quick stops.",
+    "source_name": "MTA Constantine",
+    "trust_level": "Vérifié"
   }
 ]
