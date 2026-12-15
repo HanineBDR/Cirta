@@ -1,11 +1,58 @@
 import constantineKG from '../data/constantine_kg.json';
-import phrasebook from '../data/darija_phrasebook.json';
 
 export const DEFAULT_GROQ_KEY = import.meta.env?.VITE_GROQ_API_KEY || '';
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_TEXT_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_TEXT_MODELS = [
+  'llama-3.3-70b-versatile',
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-20b',
+];
 const GROQ_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
+
+async function callGroqChat(apiKey, messages, { temperature = 0.1, maxTokens = 900, jsonMode = false } = {}) {
+  for (const model of GROQ_TEXT_MODELS) {
+    try {
+      const body = {
+        model,
+        messages,
+        temperature,
+        max_tokens: maxTokens,
+      };
+      if (jsonMode) {
+        body.response_format = { type: 'json_object' };
+      }
+
+      const res = await fetch(GROQ_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (res.status === 404 || res.status === 400) {
+        // Model unavailable on this key -> try next available Groq model
+        continue;
+      }
+
+      if (!res.ok) {
+        return null;
+      }
+
+      const data = await res.json();
+      const content = data?.choices?.[0]?.message?.content?.trim();
+      if (content) {
+        return { content, model };
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 export const DAYS_LIST = [
   { code: 'Sam', label: 'Samedi' },
@@ -473,11 +520,10 @@ export async function runConciergeQuery(query, uiOptions = {}) {
   let answerText = '';
   let engineMode = 'Moteur RCR Offline';
 
-  if (apiKey && navigator.onLine !== false) {
-    try {
-      const systemPrompt = `Tu es CirtaAI, guide touristique neuro-symbolique officiel de Constantine (Algérie).
+  if (apiKey && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    const systemPrompt = `Tu es CirtaAI, guide touristique neuro-symbolique officiel de Constantine (Algérie).
 RÈGLES STRICTES :
-1. Réponds dans la langue de l'utilisateur (${constraints.lang === 'darija' ? 'Darija algérienne constantinoise en lettres latines chaleureuses' : constraints.lang === 'ar' ? 'Arabe clair' : constraints.lang === 'en' ? 'English' : 'Français'}).
+1. Réponds dans la langue de l'utilisateur (${constraints.lang === 'darija' ? 'Darija algérienne constantinoise en lettres latines chaleureuses (utilise Win, Bchhal, Yasser, Ta3, Mlih — jamais fin/bzaf/dyal)' : constraints.lang === 'ar' ? 'Arabe clair' : constraints.lang === 'en' ? 'English' : 'Français'}).
 2. Ne mentionne QUE les lieux vérifiés fournis dans CONTEXTE_KG ci-dessous. N'invente aucun prix ni lieu.
 3. Si ALERTE_FERMETURE est présente, explique brièvement pourquoi le lieu fermé est remplacé.
 4. Sois concis (3-5 phrases max), pratique et chaleureux.
@@ -489,33 +535,21 @@ COUT_ESTIME: ${graphResult.totalCostDa} DA
 ALERTE_FERMETURE: ${graphResult.closureAlert ? JSON.stringify(graphResult.closureAlert) : 'Aucune'}
 CONTEXTE_KG: ${JSON.stringify(compactContext)}`;
 
-      const res = await fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: GROQ_TEXT_MODEL,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: query },
-          ],
-          temperature: 0.35,
-          max_tokens: 340,
-        }),
-      });
+    const groqRes = await callGroqChat(
+      apiKey,
+      [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: query },
+      ],
+      { temperature: 0.35, maxTokens: 1200, jsonMode: false }
+    );
 
-      if (res.ok) {
-        const data = await res.json();
-        const content = data?.choices?.[0]?.message?.content?.trim();
-        if (content) {
-          answerText = content;
-          engineMode = 'Groq Llama-3.3-70B';
-        }
-      }
-    } catch {
-      // Fallback transparently to deterministic RCR response
+    if (groqRes?.content) {
+      answerText = groqRes.content;
+      engineMode =
+        groqRes.model === 'llama-3.3-70b-versatile'
+          ? 'Groq Llama-3.3-70B'
+          : `Groq (${groqRes.model})`;
     }
   }
 
@@ -1008,98 +1042,100 @@ export async function identifyLandmarkFromPhoto({ base64DataUrl, fileName = '', 
 }
 
 /**
- * Tab 5: Darija Constantinoise Smart Translator (Phrasebook + Groq + Fallback)
+ * Tab 5: Pure Groq AI Constantine Darija (Qacentiniya) Translator
+ * Completely decoupled from darija_phrasebook.json (no local card searching or random fallback).
  */
 export async function translateDarijaPhrase(inputText) {
   const q = (inputText || '').trim();
   if (!q) return null;
 
-  const lower = q.toLowerCase();
-  // 1. Smart fuzzy phrasebook match
-  const scoredMatches = phrasebook
-    .map((item) => {
-      const haystack = `${item.darija_latin} ${item.darija_ar} ${item.fr} ${item.en} ${item.ar}`.toLowerCase();
-      let hits = 0;
-      if (haystack.includes(lower)) hits += 10;
-      const tokens = lower.split(/\s+/).filter((t) => t.length >= 3);
-      for (const t of tokens) {
-        if (haystack.includes(t)) hits += 2;
-      }
-      return { item, hits };
-    })
-    .filter((m) => m.hits >= 2)
-    .sort((a, b) => b.hits - a.hits);
-
-  if (scoredMatches.length > 0 && scoredMatches[0].hits >= 4) {
-    return {
-      ...scoredMatches[0].item,
-      engineMode: 'Dictionnaire Qacentiniya Vérifié',
-    };
-  }
-
-  // 2. Groq Llama-3.3-70B live translation
   const apiKey = getActiveGroqKey();
-  if (apiKey && navigator.onLine !== false) {
-    try {
-      const res = await fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: GROQ_TEXT_MODEL,
-          messages: [
-            {
-              role: 'system',
-              content:
-                'Tu es expert en Darija algérienne constantinoise (Qacentiniya). Traduis la phrase donnée en JSON strict sans markdown : {"darija_latin":"...","darija_ar":"...","fr":"...","en":"...","ar":"...","pronunciation":"...","context_note":"..."}',
-            },
-            { role: 'user', content: q },
-          ],
-          temperature: 0.25,
-          max_tokens: 240,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data?.choices?.[0]?.message?.content || '';
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          return {
-            id: `live_${Date.now()}`,
-            category: 'Traduction IA',
-            ...parsed,
-            engineMode: 'Groq Llama-3.3-70B',
-          };
-        }
-      }
-    } catch {
-      // Fallback below
-    }
-  }
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
-  // 3. Deterministic offline fallback
-  if (scoredMatches.length > 0) {
+  if (!apiKey || isOffline) {
     return {
-      ...scoredMatches[0].item,
-      engineMode: 'Dictionnaire Qacentiniya Offline',
+      error: true,
+      errorMessage: 'Connexion Groq indisponible — vérifiez votre réseau ou clé API',
     };
   }
 
-  return {
-    id: `offline_${Date.now()}`,
-    category: 'Traduction Offline',
-    darija_latin: `Smahli khouya, "${q}" men fadlek`,
-    darija_ar: `سمحلي خويا، "${q}" من فضلك`,
-    fr: q,
-    en: q,
-    ar: q,
-    pronunciation: `Smah-li khou-ya, ${q}`,
-    context_note: 'Formule de politesse constantinoise générée hors-ligne.',
-    engineMode: 'Traducteur Offline',
-  };
+  const systemPrompt = `You are an expert native translator from Constantine, Algeria (Qacentiniya Darija). Intelligently translate the user's exact text into authentic Constantine Darija (both Latin script and Arabic script), French, and English. Understand context, slang, and spelling typos (e.g. 'mesume' -> museum).
+
+STRICT CONSTANTINE (QACENTINIYA) LINGUISTIC RULES:
+- Use Eastern Algerian / Constantine vocabulary: "Win" (Where — NEVER Moroccan "Fin" or "Fayn"), "Bchhal" (How much), "Yasser" (A lot — NEVER Moroccan "Bzaf"), "Ta3" (of — NEVER Moroccan "Dyal"), "Chkoune" (Who), "Wach" (What), "Kifach" (How), "Sahit" / "Baraka Allahou fik" (Thank you), "Mlih" (Good), "Rani hab..." (I want...), "Dini l..." (Take me to...), "Ghir hna" (Right here), "Qrib" (Near), "B'id" (Far).
+- Use natural Constantine French loanwords where locals actually use them (e.g. el pont, el tramway, el téléphérique, el taxi, el hôtel, la monnaie, ticket).
+- SELF-CHECK: Translate the exact semantic meaning of the user's input—do NOT add extra words, do NOT turn a single word into a full sentence, and do NOT guess or return an unrelated phrase.
+
+FEW-SHOT EXAMPLES:
+Input: "where"
+Output: {"detected_lang":"en","darija_latin":"Win ?","darija_ar":"وين؟","fr":"Où ?","en":"Where?","note":"Mot interrogatif de l'Est algérien (jamais 'fin')."}
+
+Input: "how much is this?"
+Output: {"detected_lang":"en","darija_latin":"Bchhal hada ?","darija_ar":"بشحال هذا؟","fr":"Combien ça coûte ?","en":"How much is this?","note":"Question directe courante dans les souks de Constantine."}
+
+Input: "take me to Sidi M'Cid bridge"
+Output: {"detected_lang":"en","darija_latin":"Dini l'pont Sidi M'Cid","darija_ar":"ديني لبون سيدي مسيد","fr":"Emmène-moi au pont Sidi M'Cid","en":"Take me to Sidi M'Cid bridge","note":"Les Constantinois disent naturellement 'el pont' ou 'el qantra'."}
+
+Input: "where is the mesume of cirta"
+Output: {"detected_lang":"en","darija_latin":"Win ja Musée Cirta ?","darija_ar":"وين جا متحف سيرتا؟","fr":"Où se trouve le Musée Cirta ?","en":"Where is the Cirta Museum?","note":"'Win ja' signifie 'où se trouve' en darija constantinoise."}
+
+Input: "وين نقدر ناكل شخشوخة مليحة؟"
+Output: {"detected_lang":"ar","darija_latin":"Win naqdar nakel Chakhchoukha mliha ?","darija_ar":"وين نقدر ناكل شخشوخة مليحة؟","fr":"Où puis-je manger une bonne Chakhchoukha ?","en":"Where can I eat good Chakhchoukha?","note":"'Mliha' s'accorde au féminin avec Chakhchoukha."}
+
+Return ONLY a valid JSON object with exact keys:
+{
+  "detected_lang": "en | fr | ar | darija",
+  "darija_latin": "Exact Constantine Darija in Latin script",
+  "darija_ar": "Exact Constantine Darija in Arabic script (الدارجة القسنطينية)",
+  "fr": "Accurate French translation",
+  "en": "Accurate English translation",
+  "note": "Short practical cultural/pronunciation tip in French"
+}`;
+
+  try {
+    const groqRes = await callGroqChat(
+      apiKey,
+      [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: q },
+      ],
+      { temperature: 0.1, maxTokens: 900, jsonMode: true }
+    );
+
+    if (!groqRes?.content) {
+      return {
+        error: true,
+        errorMessage: 'Connexion Groq indisponible — vérifiez votre réseau ou clé API',
+      };
+    }
+
+    const jsonMatch = groqRes.content.match(/\{[\s\S]*\}/);
+    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : groqRes.content);
+
+    if (!parsed?.darija_latin || !parsed?.darija_ar) {
+      return {
+        error: true,
+        errorMessage: 'Connexion Groq indisponible — vérifiez votre réseau ou clé API',
+      };
+    }
+
+    return {
+      id: `groq_${Date.now()}`,
+      detected_lang: parsed.detected_lang || 'fr',
+      darija_latin: parsed.darija_latin,
+      darija_ar: parsed.darija_ar,
+      fr: parsed.fr || q,
+      en: parsed.en || q,
+      note: parsed.note || '',
+      engineBadge: 'TRADUCTION IA GROQ (QACENTINIYA)',
+      modelUsed: groqRes.model,
+    };
+  } catch {
+    return {
+      error: true,
+      errorMessage: 'Connexion Groq indisponible — vérifiez votre réseau ou clé API',
+    };
+  }
 }
 
 /**

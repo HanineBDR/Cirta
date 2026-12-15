@@ -9,6 +9,8 @@ import {
   Sparkles,
   Compass,
   Clock,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import phrasebook from '../data/darija_phrasebook.json';
 import historyTimeline from '../data/history_timeline.json';
@@ -30,6 +32,7 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
   const [translateInput, setTranslateInput] = useState('');
   const [translating, setTranslating] = useState(false);
   const [liveTranslation, setLiveTranslation] = useState(null);
+  const [selectedDictCard, setSelectedDictCard] = useState(null);
   const [merchantCard, setMerchantCard] = useState(null);
   const [historyLang, setHistoryLang] = useState('fr');
 
@@ -85,14 +88,14 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
       {/* SUBTAB 1: DARIJA QACENTINIYA TRANSLATOR */}
       {subTab === 'darija' && (
         <div className="space-y-4">
-          {/* Live Groq / Offline Translator Box */}
+          {/* Pure Groq AI Translator Box (Decoupled from Phrasebook) */}
           <div className="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
             <div>
               <h3 className="text-sm font-extrabold text-stone-900">
-                Traducteur Instantané Darija Qacentiniya ↔ FR / العربية / EN
+                Traducteur IA Darija Constantinoise (Qacentiniya)
               </h3>
               <p className="text-[11px] text-stone-500">
-                37 expressions vérifiées + traduction IA Groq (Llama-3.3-70B) avec mode hors-ligne.
+                Traduction contextuelle directe par Groq Llama-3.3-70B (Darija Latine & Arabe, FR, EN) — comprend l'argot et les fautes de frappe.
               </p>
             </div>
 
@@ -101,29 +104,50 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
                 type="text"
                 value={translateInput}
                 onChange={(e) => setTranslateInput(e.target.value)}
-                placeholder="Ex: Combien coûte ce plateau en cuivre ? / Where is the bridge?"
+                placeholder="Ex: where is the mesume of cirta / Je veux acheter du cuivre..."
                 className="flex-1 rounded-xl border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-xs sm:text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#064E3B]"
               />
               <button
                 type="submit"
-                disabled={translating}
-                className="px-4 py-2.5 rounded-xl bg-[#D97706] hover:bg-amber-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition"
+                disabled={translating || !translateInput.trim()}
+                className="px-4 py-2.5 rounded-xl bg-[#D97706] hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition"
               >
                 {translating ? (
                   <Sparkles className="w-4 h-4 animate-spin" />
                 ) : (
                   <Languages className="w-4 h-4" />
                 )}
-                Traduire
+                {translating ? 'Traduction...' : 'Traduire'}
               </button>
             </form>
 
-            {liveTranslation && (
+            {translating && (
+              <div className="rounded-xl bg-[#FAF8F5] border border-stone-200 p-4 flex items-center gap-2.5 text-xs font-bold text-stone-700">
+                <Sparkles className="w-4 h-4 text-[#D97706] animate-spin" />
+                Traduction IA en Darija Constantinoise (Groq Llama-3.3-70B) en cours...
+              </div>
+            )}
+
+            {!translating && liveTranslation?.error && (
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 flex items-center gap-2.5 text-xs font-bold text-red-800">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{liveTranslation.errorMessage}</span>
+              </div>
+            )}
+
+            {!translating && liveTranslation && !liveTranslation.error && (
               <div className="rounded-xl bg-[#FEF3C7]/60 border border-amber-300 p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white text-amber-900 border border-amber-300">
-                    {liveTranslation.engineMode}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#064E3B] text-amber-300">
+                      {liveTranslation.engineBadge || 'TRADUCTION IA GROQ (QACENTINIYA)'}
+                    </span>
+                    {liveTranslation.detected_lang && (
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white text-stone-700 border border-stone-200">
+                        Langue : {liveTranslation.detected_lang}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => speakText(liveTranslation.darija_latin, 'fr')}
@@ -154,24 +178,79 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
                     <strong>EN :</strong> {liveTranslation.en}
                   </p>
                 </div>
-                {liveTranslation.context_note && (
+                {liveTranslation.note && (
                   <p className="text-[11px] text-amber-950 italic">
-                    💡 {liveTranslation.context_note}
+                    💡 {liveTranslation.note}
                   </p>
                 )}
               </div>
             )}
           </div>
 
-          {/* Phrasebook Search & Category Filter */}
+          {/* Independent Quick-Tap Phrasebook Library */}
           <div className="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#064E3B]">
+                  Bibliothèque Rapide · Dictionnaire Qacentiniya ({phrasebook.length} expressions)
+                </h4>
+                <p className="text-[11px] text-stone-500">
+                  Touchez une carte pour l'afficher, l'écouter ou la montrer en plein écran.
+                </p>
+              </div>
+            </div>
+
+            {selectedDictCard && (
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white text-[#064E3B] border border-emerald-300">
+                    <CheckCircle2 className="w-3 h-3" /> DICTIONNAIRE QACENTINIYA VÉRIFIÉ
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => speakText(selectedDictCard.darija_latin, 'fr')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-[#064E3B] border border-emerald-200 text-[11px] font-bold"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" /> Écouter
+                    </button>
+                    <button
+                      onClick={() => setMerchantCard(selectedDictCard)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#064E3B] text-white text-[11px] font-bold"
+                    >
+                      <Maximize2 className="w-3.5 h-3.5" /> Montrer au commerçant
+                    </button>
+                    <button
+                      onClick={() => setSelectedDictCard(null)}
+                      className="p-1 rounded-lg text-stone-500 hover:bg-white"
+                      aria-label="Fermer la fiche"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                <p className="text-base font-extrabold text-[#064E3B]">
+                  {selectedDictCard.darija_latin}
+                </p>
+                <p dir="rtl" className="text-lg font-bold font-arabic text-stone-900">
+                  {selectedDictCard.darija_ar}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-stone-700">
+                  <p><strong>FR :</strong> {selectedDictCard.fr}</p>
+                  <p><strong>EN :</strong> {selectedDictCard.en}</p>
+                </div>
+                {selectedDictCard.context_note && (
+                  <p className="text-[11px] text-emerald-900 italic">💡 {selectedDictCard.context_note}</p>
+                )}
+              </div>
+            )}
+
             <div className="relative">
               <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Filtrer le dictionnaire Qacentiniya (ex: Jawzia, taxi, N7ass, salam)..."
+                placeholder="Filtrer les cartes du lexique (ex: Jawzia, taxi, N7ass, salam)..."
                 className="w-full rounded-xl border border-stone-300 bg-[#FAF8F5] pl-9 pr-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#064E3B]"
               />
             </div>
@@ -197,7 +276,12 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
               {filteredPhrases.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-stone-200 bg-[#FAF8F5] p-3.5 flex flex-col justify-between gap-2"
+                  onClick={() => setSelectedDictCard(item)}
+                  className={`cursor-pointer rounded-xl border p-3.5 flex flex-col justify-between gap-2 transition ${
+                    selectedDictCard?.id === item.id
+                      ? 'border-[#064E3B] bg-emerald-50/40 ring-1 ring-[#064E3B]'
+                      : 'border-stone-200 bg-[#FAF8F5] hover:border-amber-300'
+                  }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
@@ -219,7 +303,10 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-200/70">
+                  <div
+                    className="flex items-center justify-between gap-2 pt-2 border-t border-stone-200/70"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       onClick={() => speakText(item.darija_latin, 'fr')}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
