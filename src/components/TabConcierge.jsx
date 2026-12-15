@@ -171,6 +171,10 @@ export default function TabConcierge({
       onPlanGenerated?.(reply.result);
     }
 
+    if (reply.matchedNode) {
+      onChangeStartNode?.(reply.matchedNode.id);
+    }
+
     if (opts.viaVoice || autoSpeak) {
       speakText(botMsg.text, botMsg.lang, { id: botMsg.id });
     }
