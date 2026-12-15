@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { identifyLandmarkFromPhoto, resizeImageToJpegDataUrl } from '../engine/rcrEngine';
 
 const STORAGE_KEY = 'cirta_posted_photos_v1';
 
@@ -43,31 +44,6 @@ function deletePhotoFromStore(id) {
     // ignore storage errors
   }
   return next;
-}
-
-/**
- * Compress an uploaded image File using HTML5 <canvas> (max width 800px, JPEG 0.72).
- */
-function compressImageToJpeg(file, maxWidth = 800, quality = 0.72) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Failed to read image'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image file'));
-      img.onload = () => {
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
 }
 
 const QUICK_PICKS = [
@@ -120,13 +96,15 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
   const [postedPhotos, setPostedPhotos] = useState(loadPostedPhotos);
   const [posting, setPosting] = useState(false);
   const [postFeedback, setPostFeedback] = useState('');
+  const [identifiedRecord, setIdentifiedRecord] = useState(null);
+  const [visionStatus, setVisionStatus] = useState('');
   const [crowd, setCrowd] = useState('Calm');
   const [spotSaved, setSpotSaved] = useState(false);
 
   const activePick = QUICK_PICKS.find((p) => p.key === activeKey) || QUICK_PICKS[0];
   const activeRecord = useMemo(
-    () => kgData.find((item) => item.id === activePick.id) || kgData[0],
-    [kgData, activePick]
+    () => identifiedRecord || kgData.find((item) => item.id === activePick.id) || kgData[0],
+    [identifiedRecord, kgData, activePick]
   );
 
   const storyField = STORY_LANGS.find((l) => l.id === storyLang)?.field || 'story_en';
@@ -134,15 +112,23 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
 
   const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setVisionStatus('Analysing photo...');
     try {
-      const compressedDataUrl = await compressImageToJpeg(file, 800, 0.72);
+      const compressedDataUrl = await resizeImageToJpegDataUrl(file, 800, 0.75);
       setUploadedPreview(compressedDataUrl);
       setPostFeedback('Photo compressed & ready to post.');
+      const res = await identifyLandmarkFromPhoto({ base64DataUrl: compressedDataUrl, fileName: file.name });
+      if (res?.matchedNode) {
+        setIdentifiedRecord(res.matchedNode);
+        setVisionStatus(`${res.engineMode} • ${Math.round(res.confidence * 100)}%`);
+        onAnchorChange?.(res.matchedNode.id);
+      }
     } catch {
       setPostFeedback('Could not process that image.');
+      setVisionStatus('Photo ready');
     }
-    e.target.value = '';
   };
 
   const handlePostPhoto = async () => {
@@ -248,6 +234,8 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
                       onClick={() => {
                         setActiveKey(pick.key);
                         setUploadedPreview(null);
+                        setIdentifiedRecord(null);
+                        setVisionStatus('');
                       }}
                       className={
                         active
@@ -310,7 +298,7 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
                       Identified Landmark
                     </span>
                     <span className="rounded-full bg-warm-gold-soft text-warm-gold-ink px-3 py-1 font-mono text-mono-md">
-                      {activePick.year}
+                      {visionStatus || activePick.year}
                     </span>
                   </div>
                   <h3 className="font-headline text-headline-sm text-light-on-surface">
