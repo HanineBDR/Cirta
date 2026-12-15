@@ -3,13 +3,13 @@ import phrasebook from '../data/darija_phrasebook.json';
 
 import {
   DEFAULT_GROQ_KEY,
-  GROQ_TEXT_MODEL,
-  GROQ_VISION_MODEL,
-  GROQ_TRANSCRIBE_ENDPOINT,
-  GROQ_WHISPER_MODEL,
   getActiveGroqKey,
   saveGroqKey,
+  discoverGroqModels,
+  getModelOverrides,
+  saveModelOverrides,
   groqChat,
+  groqTranscribe,
   groqUnavailableReason,
   parseJsonLoose,
 } from './groqClient.js';
@@ -27,6 +27,9 @@ export {
   DEFAULT_GROQ_KEY,
   getActiveGroqKey,
   saveGroqKey,
+  discoverGroqModels,
+  getModelOverrides,
+  saveModelOverrides,
   groqUnavailableReason,
   speakText,
   stopSpeaking,
@@ -644,7 +647,7 @@ export async function identifyLandmarkFromPhoto({ base64DataUrl, fileName = '', 
 
   if (!visionError && base64DataUrl) {
     const res = await groqChat({
-      model: GROQ_VISION_MODEL,
+      kind: 'vision',
       messages: [
         {
           role: 'user',
@@ -673,7 +676,7 @@ export async function identifyLandmarkFromPhoto({ base64DataUrl, fileName = '', 
           confidence: Number(parsed.confidence) || 0.91,
           visualDetailsObserved:
             parsed.visual_details_observed || matchedNode.architectural_highlights[0],
-          engineMode: `Groq Llama-4-Scout Vision (${res.ms} ms)`,
+          engineMode: `Groq Live · ${res.model} (${res.ms} ms)`,
           nearbyStops: buildNearby(matchedNode),
         };
       }
@@ -725,49 +728,213 @@ export function matchNodeIdFromFileName(fileName = '') {
   return null;
 }
 
+const TRANSLATOR_STOP_WORDS = new Set([
+  'where', 'is', 'are', 'the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'for', 'how', 'much', 'many',
+  'what', 'do', 'does', 'you', 'can', 'i', 'please', 'pls', 'svp', 'tell', 'me', 'find',
+  'ou', 'est', 'sont', 'le', 'la', 'les', 'un', 'une', 'de', 'du', 'des', 'au', 'aux', 'se', 'trouve',
+  'win', 'winn', 'jat', 'ja', 'chhal', 'bghit', 'el', 'l', 'ta3', 'f', 'fi', 'men', 'fadlek',
+  'wch', 'wach', 'ma3naha', 'maana', 'ma3na', 'chma3naha', 'chta', 'translate', 'traduire', 'meaning', 'mean',
+]);
+
+const KG_AR_NAMES = {
+  pont_sidi_mcid: 'جسر سيدي مسيد',
+  pont_sidi_rached: 'جسر سيدي راشد',
+  passerelle_mellah_slimane: 'جسر ملاح سليمان المعلق',
+  pont_salah_bey: 'جسر صالح باي',
+  palais_ahmed_bey: 'قصر أحمد باي',
+  musee_cirta: 'متحف سيرتا الوطني',
+  mosquee_emir_abdelkader: 'مسجد الأمير عبد القادر',
+  monument_aux_morts: 'نصب الأموات',
+  site_tiddis: 'الموقع الأثري تيديس',
+  gorges_rhumel: 'أخدود وادي الرمال',
+  telepherique_constantine: 'تيليفيريك قسنطينة',
+  place_breche: 'ساحة أول نوفمبر (لا بريش)',
+  gare_constantine: 'محطة قطار قسنطينة',
+  hotel_marriott: 'فندق ماريوت قسنطينة',
+  hotel_novotel: 'فندق نوفوتيل قسنطينة',
+  hotel_ibis: 'فندق إيبيس قسنطينة',
+  hotel_cirta: 'فندق سيرتا',
+  hotel_hocine: 'فندق حسين',
+  hotel_panorama: 'فندق بانوراما',
+  resto_chakhchoukha_souk: 'مطعم الشخشوخة والتريدة (سوق العصر)',
+  patisserie_jawzia_breche: 'دار الجوزية والمقروض',
+  cafe_nedjma_didouche: 'مقهى القدس (شارع ديدوش مراد)',
+  tlitli_el_bey: 'مطعم تليتلي الباي',
+  souk_el_asser_n7ass: 'سوق العصر (حرفيو النحاس)',
+  atelier_gandoura_qatifa: 'ورشة القندورة والقطيفة القسنطينية',
+  palais_culture_malek_haddad: 'قصر الثقافة مالك حداد',
+  theatre_regional_constantine: 'المسرح الجهوي لقسنطينة',
+};
+
+const PLACE_SYNONYMS = {
+  museum: 'musee',
+  mesume: 'musee',
+  musem: 'musee',
+  musuem: 'musee',
+  palace: 'palais',
+  bridge: 'pont',
+  station: 'gare',
+  mosque: 'mosquee',
+  cable: 'telepherique',
+  tram: 'telepherique',
+};
+
+function normTranslate(s = '') {
+  return String(s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\u0600-\u06FF\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] : 1 + Math.min(prev[j - 1], prev[j], cur[j - 1]);
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+function stringSimilarity(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const maxLen = Math.max(a.length, b.length);
+  return 1 - levenshtein(a, b) / maxLen;
+}
+
+function contentTokens(s) {
+  return normTranslate(s)
+    .split(' ')
+    .filter((t) => t.length >= 2 && !TRANSLATOR_STOP_WORDS.has(t));
+}
+
+function tokensFuzzyMatch(a, b) {
+  if (a === b) return 1;
+  const maxD = Math.min(a.length, b.length) >= 5 ? 2 : Math.min(a.length, b.length) >= 4 ? 1 : 0;
+  if (maxD === 0) return 0;
+  const d = levenshtein(a, b);
+  return d <= maxD ? (d === 1 ? 0.85 : 0.7) : 0;
+}
+
+function bestPhrasebookMatch(inputText, minScore = 0.65) {
+  const normInput = normTranslate(inputText);
+  const qTokens = contentTokens(inputText);
+
+  let bestNearExact = null;
+  let bestNearScore = 0;
+  let bestContent = null;
+  let bestContentScore = 0;
+
+  for (const item of phrasebook) {
+    const variants = [item.darija_latin, item.darija_ar, item.fr, item.en, item.ar].filter(Boolean);
+    for (const v of variants) {
+      const sim = stringSimilarity(normInput, normTranslate(v));
+      if (sim > bestNearScore) {
+        bestNearScore = sim;
+        bestNearExact = item;
+      }
+    }
+
+    if (qTokens.length > 0) {
+      for (const v of variants) {
+        const vTokens = contentTokens(v);
+        if (!vTokens.length) continue;
+        let qMatched = 0;
+        for (const qt of qTokens) {
+          let bestTok = 0;
+          for (const vt of vTokens) bestTok = Math.max(bestTok, tokensFuzzyMatch(qt, vt));
+          qMatched += bestTok;
+        }
+        let vMatched = 0;
+        for (const vt of vTokens) {
+          let bestTok = 0;
+          for (const qt of qTokens) bestTok = Math.max(bestTok, tokensFuzzyMatch(qt, vt));
+          vMatched += bestTok;
+        }
+        const recallQ = qMatched / qTokens.length;
+        const recallV = vMatched / vTokens.length;
+        const score = (recallQ * 0.65) + (recallV * 0.35);
+        if (score > bestContentScore) {
+          bestContentScore = score;
+          bestContent = item;
+        }
+      }
+    }
+  }
+
+  return {
+    nearExact: bestNearScore >= 0.85 ? bestNearExact : null,
+    nearExactScore: bestNearScore,
+    contentMatch: bestContentScore >= minScore ? bestContent : null,
+    contentScore: bestContentScore,
+  };
+}
+
+function matchKGPlaceFromQuery(inputText) {
+  const rawTokens = contentTokens(inputText).map((t) => PLACE_SYNONYMS[t] || t);
+  if (!rawTokens.length) return null;
+
+  let bestNode = null;
+  let bestScore = 0;
+  for (const node of constantineKG) {
+    const nTokens = contentTokens(`${node.name} ${node.id.replace(/_/g, ' ')}`);
+    if (!nTokens.length) continue;
+    let hits = 0;
+    for (const qt of rawTokens) {
+      let bestTok = 0;
+      for (const nt of nTokens) {
+        bestTok = Math.max(bestTok, tokensFuzzyMatch(qt, nt));
+      }
+      hits += bestTok;
+    }
+    const coverage = hits / rawTokens.length;
+    if (hits >= 1.4 && coverage >= 0.5 && coverage + hits * 0.15 > bestScore) {
+      bestScore = coverage + hits * 0.15;
+      bestNode = node;
+    }
+  }
+  return bestNode;
+}
+
 /**
- * Tab 5: Darija Constantinoise Smart Translator (Phrasebook + Groq + Fallback)
+ * Tab 5: Darija Constantinoise Smart Translator (Near-Exact Phrasebook -> Groq -> Safe Offline)
  */
 export async function translateDarijaPhrase(inputText) {
   const q = (inputText || '').trim();
   if (!q) return null;
 
-  const lower = q.toLowerCase();
-  // 1. Smart fuzzy phrasebook match
-  const scoredMatches = phrasebook
-    .map((item) => {
-      const haystack = `${item.darija_latin} ${item.darija_ar} ${item.fr} ${item.en} ${item.ar}`.toLowerCase();
-      let hits = 0;
-      if (haystack.includes(lower)) hits += 10;
-      const tokens = lower.split(/\s+/).filter((t) => t.length >= 3);
-      for (const t of tokens) {
-        if (haystack.includes(t)) hits += 2;
-      }
-      return { item, hits };
-    })
-    .filter((m) => m.hits >= 2)
-    .sort((a, b) => b.hits - a.hits);
-
-  if (scoredMatches.length > 0 && scoredMatches[0].hits >= 4) {
+  // 1. Only bypass Groq on near-exact phrasebook match (>= 85% similarity)
+  const { nearExact, contentMatch } = bestPhrasebookMatch(q, 0.65);
+  if (nearExact) {
     return {
-      ...scoredMatches[0].item,
+      ...nearExact,
       engineMode: 'Dictionnaire Qacentiniya Vérifié',
     };
   }
 
-  // 2. Groq Llama-3.3-70B live translation
+  // 2. Groq first for ANY free-form or custom sentence (with typo correction)
   const res = await groqChat({
-    model: GROQ_TEXT_MODEL,
+    kind: 'text',
     messages: [
       {
         role: 'system',
-        content:
-          'Tu es expert en Darija algérienne constantinoise (Qacentiniya). Traduis la phrase donnée en JSON strict : {"darija_latin":"...","darija_ar":"...","fr":"...","en":"...","ar":"...","pronunciation":"...","context_note":"..."}',
+        content: `Tu es expert en Darija algérienne constantinoise (Qacentiniya).
+Corrige automatiquement les fautes de frappe éventuelles dans la phrase (ex: "mesume" -> "museum/musée"), puis traduis-la naturellement vers la Darija constantinoise, le français, l'anglais et l'arabe.
+Réponds UNIQUEMENT en JSON valide : {"darija_latin":"...","darija_ar":"...","fr":"...","en":"...","ar":"...","pronunciation":"...","context_note":"..."}`,
       },
       { role: 'user', content: q },
     ],
     temperature: 0.25,
-    max_tokens: 260,
+    max_tokens: 280,
     json: true,
   });
   if (res.ok) {
@@ -777,16 +944,35 @@ export async function translateDarijaPhrase(inputText) {
         id: `live_${Date.now()}`,
         category: 'Traduction IA',
         ...parsed,
-        engineMode: `Groq Llama-3.3-70B (${res.ms} ms)`,
+        engineMode: `Groq Live · ${res.model} (${res.ms} ms)`,
       };
     }
   }
 
-  // 3. Deterministic offline fallback
-  if (scoredMatches.length > 0) {
+  // 3. Offline fallback: strict stop-word-filtered match (>= 0.65)
+  if (contentMatch) {
     return {
-      ...scoredMatches[0].item,
-      engineMode: `Dictionnaire Qacentiniya Offline (${res.error || 'NO_MATCH'})`,
+      ...contentMatch,
+      engineMode: `Dictionnaire Qacentiniya Offline (${res.error || 'FALLBACK'})`,
+    };
+  }
+
+  // 4. Smart offline place-aware translation (e.g., "where is the mesume of cirta")
+  const matchedPlace = matchKGPlaceFromQuery(q);
+  const asksLocation = /\b(where|où|ou|win|winn)\b|أين|وين/i.test(q);
+  if (matchedPlace && (asksLocation || contentTokens(q).length <= 3)) {
+    const arName = KG_AR_NAMES[matchedPlace.id] || matchedPlace.name;
+    return {
+      id: `kg_place_${matchedPlace.id}`,
+      category: 'Orientation & Lieux',
+      darija_latin: `Win ja ${matchedPlace.name}, men fadlek ?`,
+      darija_ar: `وين جا ${arName}، من فضلك؟`,
+      fr: `Où se trouve ${matchedPlace.name}, s'il vous plaît ?`,
+      en: `Where is ${matchedPlace.name}, please?`,
+      ar: `أين يقع ${arName}، من فضلك؟`,
+      pronunciation: `Win ja ${matchedPlace.name}, men fad-lek`,
+      context_note: `Repère visuel : ${matchedPlace.visual_cue}`,
+      engineMode: `Traducteur Local KG (${res.error || 'Offline'})`,
     };
   }
 
@@ -799,7 +985,7 @@ export async function translateDarijaPhrase(inputText) {
     en: q,
     ar: q,
     pronunciation: `Smah-li khou-ya, ${q}`,
-    context_note: 'Formule de politesse constantinoise générée hors-ligne.',
+    context_note: 'Aucune correspondance exacte hors-ligne — activez Groq pour la traduction libre.',
     engineMode: `Traducteur Offline (${res.error || 'FALLBACK'})`,
   };
 }
@@ -884,12 +1070,89 @@ export function historyToGroqMessages(history = [], maxTurns = 8) {
 const PLAN_REGEX =
   /\b(win|wein|where|visit|visiter|visite|itin[ée]raire|parcours|programme|plan|nrouh|nrouhou|nemchi|manger|makla|nakel|naklou|budget|famille|3ayla|family|vendredi|samedi|dimanche|lundi|mardi|mercredi|jeudi|recommande|recommandation|conseille|propose|que faire|quoi faire|activit[ée]s?|sortie|balade|escapade)\b|où|وين|أين|زيارة|مسار|\d{3,5}\s*(da|dzd|dinar)/i;
 
+const TRANSLATION_QUERY_RE =
+  /\b(translate|translation|traduire|traduction|traduis|meaning|means|mean|ma3naha|maana|ma3na|chma3naha|chta ma3naha|wach ma3naha|wch ma3naha|kifach nqoul|comment (?:on )?dit|how do you say|in english|en anglais|en fran[cç]ais|in french|b ?darija|en darija)\b|ترجم|معنى|معناها/i;
+
+const TRANSLATION_STOP_WORDS = new Set([
+  'translate', 'translation', 'traduire', 'traduction', 'traduis', 'what', 'does', 'mean', 'means', 'meaning',
+  'of', 'in', 'into', 'to', 'the', 'a', 'an', 'en', 'au', 'du', 'de', 'le', 'la', 'les', 'ce', 'que', 'qui',
+  'veut', 'dire', 'comment', 'on', 'dit', 'how', 'do', 'you', 'say', 'english', 'french', 'arabic', 'darija',
+  'arabe', 'anglais', 'francais', 'français', 'wch', 'wach', 'chta', 'ma3naha', 'maana', 'ma3na', 'chma3naha',
+  'kifach', 'nqoul', 'b',
+]);
+
+const ARABIZI_MINI_LEXICON = {
+  asm3: { darija: 'Asm3 / Asma3 (اسمع)', en: 'Listen / Hey (used to get attention)', fr: 'Écoute / Dis-moi', ar: 'اسمع' },
+  asma3: { darija: 'Asma3 (اسمع)', en: 'Listen / Hey', fr: 'Écoute', ar: 'اسمع' },
+  wch: { darija: 'Wch / Wach (واش)', en: 'What / How', fr: 'Quoi / Comment / Est-ce que', ar: 'ماذا / كيف' },
+  wach: { darija: 'Wach (واش)', en: 'What / How', fr: 'Quoi / Comment / Est-ce que', ar: 'ماذا / كيف' },
+  ma3naha: { darija: 'Ma3naha (معناها)', en: 'It means / What does it mean', fr: 'Ça veut dire', ar: 'معناها' },
+  khouya: { darija: 'Khouya (خويا)', en: 'My brother / Sir (friendly)', fr: 'Mon frère (poli)', ar: 'أخي' },
+  khti: { darija: 'Khti (أختي)', en: 'My sister / Miss', fr: 'Ma sœur (poli)', ar: 'أختي' },
+  sahit: { darija: 'Sahit (صحيت)', en: 'Thank you / Well done', fr: 'Merci / Bravo', ar: 'شكراً' },
+  saha: { darija: 'Saha (صحة)', en: 'Thanks / Cheers / Bless you', fr: 'Merci / Santé', ar: 'صحة' },
+  labas: { darija: 'Labas (لاباس)', en: 'I am fine / Good', fr: 'Ça va bien', ar: 'لا بأس / بخير' },
+  y3aychek: { darija: 'Y3aychek (يعيشك)', en: 'Please / Thank you', fr: 'S’il vous plaît / Merci', ar: 'من فضلك / شكراً' },
+  smahli: { darija: 'Smahli (سمحلي)', en: 'Excuse me / Sorry', fr: 'Excusez-moi / Pardon', ar: 'المعذرة' },
+  win: { darija: 'Win (وين)', en: 'Where', fr: 'Où', ar: 'أين' },
+  chhal: { darija: 'Chhal (شحال)', en: 'How much / How many', fr: 'Combien', ar: 'كم' },
+  bghit: { darija: 'Bghit (بغيت)', en: 'I want / I would like', fr: 'Je veux / Je voudrais', ar: 'أريد' },
+  bzaf: { darija: 'Bzaf (بزاف)', en: 'A lot / Very much', fr: 'Beaucoup / Trop', ar: 'كثيراً' },
+  chwiya: { darija: 'Chwiya (شوية)', en: 'A little', fr: 'Un peu', ar: 'قليلاً' },
+  lyoum: { darija: 'Lyoum (اليوم)', en: 'Today', fr: 'Aujourd’hui', ar: 'اليوم' },
+  ghodwa: { darija: 'Ghodwa (غدوة)', en: 'Tomorrow', fr: 'Demain', ar: 'غداً' },
+  machi: { darija: 'Machi (ماشي)', en: 'Not / Isn’t', fr: 'Pas / Ce n’est pas', ar: 'ليس' },
+};
+
+export function isTranslationQuery(text = '') {
+  return TRANSLATION_QUERY_RE.test(text);
+}
+
+function lookupDarijaTranslationOffline(text, lang) {
+  const cleanedTokens = text
+    .toLowerCase()
+    .replace(/[()[\]{}"'?!.,:;]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2 && !TRANSLATION_STOP_WORDS.has(t));
+
+  // 1. Check strict content-word match (>= 0.65) in darija_phrasebook.json
+  const { nearExact, contentMatch } = bestPhrasebookMatch(text, 0.65);
+  const p = nearExact || contentMatch;
+  if (p) {
+    return `🗣️ **${p.darija_latin}** (${p.darija_ar})\n• 🇬🇧 EN : ${p.en}\n• 🇫🇷 FR : ${p.fr}\n• 🇩🇿 AR : ${p.ar}${p.context_note ? `\n💡 ${p.context_note}` : ''}`;
+  }
+
+  // 2. Check Arabizi/Darija mini-lexicon
+  for (const tok of cleanedTokens) {
+    const entry = ARABIZI_MINI_LEXICON[tok];
+    if (entry) {
+      return `🗣️ **${entry.darija}**\n• 🇬🇧 EN : ${entry.en}\n• 🇫🇷 FR : ${entry.fr}\n• 🇩🇿 AR : ${entry.ar}`;
+    }
+  }
+
+  // 3. Place-aware offline translation if user asks how to ask for a Constantine place
+  const matchedPlace = matchKGPlaceFromQuery(text);
+  if (matchedPlace) {
+    const arName = KG_AR_NAMES[matchedPlace.id] || matchedPlace.name;
+    return `🗣️ **Win ja ${matchedPlace.name}, men fadlek ?** (وين جا ${arName}، من فضلك؟)\n• 🇬🇧 EN : Where is ${matchedPlace.name}, please?\n• 🇫🇷 FR : Où se trouve ${matchedPlace.name}, s'il vous plaît ?`;
+  }
+
+  if (lang === 'en') {
+    return "I couldn't find that exact word in the offline Darija phrasebook. Add a Groq API key (🔑) for full live translation, or check the **Darija & Histoire** tab.";
+  }
+  if (lang === 'ar') {
+    return 'لم أجد هذه الكلمة في القاموس المحلي بدون اتصال. أضف مفتاح Groq (🔑) للترجمة الفورية، أو تصفح تبويب **Darija & Histoire**.';
+  }
+  return "Je n'ai pas cette expression exacte dans le dictionnaire hors-ligne. Ajoutez une clé Groq (🔑) pour la traduction en direct, ou consultez l'onglet **Darija & Histoire**.";
+}
+
 /**
  * Decide whether the user wants a full itinerary ('plan') or a simple conversation ('chat').
  */
 export function detectChatIntent(text = '') {
   const lower = text.toLowerCase().trim();
   if (!lower) return 'chat';
+  if (isTranslationQuery(text)) return 'chat';
   const c = extractConstraints(text, {});
   if (c.requestedCategories.length > 0) return 'plan';
   if (detectMentionedNodeIds(text).length > 0) return 'plan';
@@ -900,7 +1163,12 @@ export function detectChatIntent(text = '') {
 function detectChatLanguage(text = '') {
   const lower = text.toLowerCase();
   const lang = detectLanguage(text);
-  if (lang === 'fr' && /\b(hello|hi|hey|thanks|thank you|how are you|who are you)\b/.test(lower)) return 'en';
+  if (
+    lang === 'fr' &&
+    /\b(hello|hi|hey|thanks|thank you|how are you|who are you|translate|what mean|meaning|in english)\b/.test(lower)
+  ) {
+    return 'en';
+  }
   return lang;
 }
 
@@ -972,27 +1240,32 @@ export async function runChatTurn(text, options = {}) {
   }
 
   const lang = detectChatLanguage(text);
+  const isTranslation = isTranslationQuery(text);
   const startNode = getNodeById(startNodeId);
   const placeNames = constantineKG.map((n) => n.name).join(', ');
-  const systemPrompt = `Tu es CirtaAI, un guide touristique local, sympathique et conversationnel pour Constantine (Algérie).
+  const systemPrompt = `Tu es CirtaAI, un guide touristique local, sympathique et expert en Darija algérienne constantinoise (Qacentiniya) pour Constantine (Algérie).
 - Discute naturellement comme dans une vraie conversation (salutations, questions, petites discussions).
-- Réponds dans la langue de l'utilisateur (${languageInstruction(lang)}). Si l'utilisateur écrit en Darija, réponds en Darija.
+- Si l'utilisateur demande de traduire ou d'expliquer un mot ou une phrase en Darija / Arabizi (ex: asm3, wch ma3naha, sahit, khouya...), donne la traduction exacte dans la langue demandée, l'écriture arabe, la prononciation et un court exemple d'usage à Constantine.
+- Réponds dans la langue demandée ou utilisée par l'utilisateur (${languageInstruction(lang)}).
 - Sois bref : 1 à 4 phrases. Pas de listes d'itinéraire sauf si l'utilisateur le demande.
-- Pour des recommandations, cite uniquement des lieux de cette liste vérifiée : ${placeNames}. N'invente aucun prix.
+- Pour des recommandations de lieux, cite uniquement des lieux de cette liste vérifiée : ${placeNames}. N'invente aucun prix.
 - L'utilisateur peut aussi t'envoyer une photo ou te parler en vocal.
 Position actuelle de l'utilisateur : ${startNode.name}. Jour : ${dayCode || getCurrentDayCode()}.`;
 
   const res = await groqChat({
-    model: GROQ_TEXT_MODEL,
+    kind: 'text',
     messages: [{ role: 'system', content: systemPrompt }, ...historyToGroqMessages(history), { role: 'user', content: text }],
-    temperature: 0.6,
-    max_tokens: 300,
+    temperature: isTranslation ? 0.3 : 0.6,
+    max_tokens: 340,
   });
   if (res.ok) {
-    return { kind: 'chat', text: res.content, engineMode: `Groq Live (${res.ms} ms)`, lang };
+    return { kind: 'chat', text: res.content, engineMode: `Groq Live · ${res.model} (${res.ms} ms)`, lang };
   }
 
-  return { kind: 'chat', text: buildOfflineChatReply(text, lang), engineMode: `Offline Fallback (${res.error})`, lang };
+  const offlineReply = isTranslation
+    ? lookupDarijaTranslationOffline(text, lang)
+    : buildOfflineChatReply(text, lang);
+  return { kind: 'chat', text: offlineReply, engineMode: `Offline Fallback (${res.error})`, lang };
 }
 
 function nodeStoryForLang(node, lang) {
@@ -1021,7 +1294,7 @@ Liste :
 ${catalogList}`;
 
     const res = await groqChat({
-      model: GROQ_VISION_MODEL,
+      kind: 'vision',
       messages: [
         ...historyToGroqMessages(history, 4),
         {
@@ -1039,7 +1312,7 @@ ${catalogList}`;
       const parsed = parseJsonLoose(res.content);
       const reply = (parsed?.reply || res.content || '').trim();
       const matchedNode = parsed ? constantineKG.find((n) => n.id === parsed.matched_node_id) || null : null;
-      if (reply) return { kind: 'image', text: reply, matchedNode, engineMode: `Groq Llama-4-Scout Vision (${res.ms} ms)`, lang };
+      if (reply) return { kind: 'image', text: reply, matchedNode, engineMode: `Groq Live · ${res.model} (${res.ms} ms)`, lang };
     } else {
       visionError = res.error;
     }
@@ -1072,21 +1345,8 @@ ${catalogList}`;
  * Voice: transcribe recorded audio with Groq Whisper (handles Darija / Arabic / French).
  */
 export async function transcribeAudio(blob) {
-  const apiKey = getActiveGroqKey();
-  if (!apiKey) throw new Error('NO_KEY');
-  const ext = (blob.type || '').includes('mp4') ? 'mp4' : (blob.type || '').includes('ogg') ? 'ogg' : 'webm';
-  const form = new FormData();
-  form.append('file', blob, `voice.${ext}`);
-  form.append('model', GROQ_WHISPER_MODEL);
-  form.append('response_format', 'json');
-  const res = await fetch(GROQ_TRANSCRIBE_ENDPOINT, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}` },
-    body: form,
-  });
-  if (!res.ok) throw new Error(`TRANSCRIBE_${res.status}`);
-  const data = await res.json();
-  return (data?.text || '').trim();
+  const { text } = await groqTranscribe(blob);
+  return text;
 }
 
 /**

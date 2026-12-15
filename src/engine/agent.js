@@ -12,7 +12,7 @@
  * Every step is timed and recorded in `trace` (rendered by RcrInspector).
  */
 import constantineKG from '../data/constantine_kg.json';
-import { groqChat, groqUnavailableReason, parseJsonLoose, GROQ_TEXT_MODEL } from './groqClient.js';
+import { groqChat, groqUnavailableReason, parseJsonLoose } from './groqClient.js';
 import {
   extractConstraints,
   haversineKm,
@@ -156,16 +156,16 @@ Règles :
 Catalogue :
 ${catalog}`;
   const r = await groqChat({
-    model: GROQ_TEXT_MODEL,
+    kind: 'text',
     messages: [{ role: 'system', content: system }, ...historyToGroqMessages(history, 4), { role: 'user', content: query }],
     temperature: 0,
     max_tokens: 300,
     json: true,
   });
-  if (!r.ok) return { ok: false, error: r.error, ms: r.ms };
+  if (!r.ok) return { ok: false, error: r.error, ms: r.ms, model: r.model };
   const parsed = parseJsonLoose(r.content);
-  if (!parsed) return { ok: false, error: 'INVALID_JSON', ms: r.ms };
-  return { ok: true, plan: sanitizePlan(parsed), ms: r.ms };
+  if (!parsed) return { ok: false, error: 'INVALID_JSON', ms: r.ms, model: r.model };
+  return { ok: true, plan: sanitizePlan(parsed), ms: r.ms, model: r.model };
 }
 
 function mergeConstraints(query, plan, fallback, ui) {
@@ -386,6 +386,7 @@ export async function runAgent(query, ui = {}) {
   const fallbackPlan = regexPlan(query, ui);
   const unavailable = groqUnavailableReason();
   let plannerSource = 'regex';
+  let plannerModel = null;
   let plannerError = unavailable;
   let plan = fallbackPlan;
   if (!unavailable) {
@@ -393,6 +394,7 @@ export async function runAgent(query, ui = {}) {
     if (llm.ok) {
       plan = llm.plan;
       plannerSource = 'groq';
+      plannerModel = llm.model;
       plannerError = null;
     } else {
       plannerError = llm.error;
@@ -402,7 +404,7 @@ export async function runAgent(query, ui = {}) {
   trace.push({
     n: 1,
     name: 'Planification (intention & contraintes)',
-    tool: plannerSource === 'groq' ? `Groq ${GROQ_TEXT_MODEL} · JSON mode` : 'Planner regex (fallback)',
+    tool: plannerSource === 'groq' ? `Groq ${plannerModel} · JSON mode` : 'Planner regex (fallback)',
     status: plannerSource === 'groq' ? 'ok' : 'fallback',
     ms: Math.round(now() - t),
     summary: `langue=${c.lang} · jour=${c.dayCode} (${c.daySource}) · budget=${c.budgetDa} DA (${c.budgetSource}) · famille=${c.familyOnly} · catégories=[${c.requestedCategories.join(', ') || 'aucune'}] · max_stops=${c.maxStops}`,
@@ -465,6 +467,7 @@ export async function runAgent(query, ui = {}) {
   const graphResult = { startNode, stops: route.stops, totalCostDa, closureAlert };
   let answerText = '';
   let synthSource = 'offline';
+  let synthModel = null;
   let synthError = unavailable;
   let grounding = null;
   if (!unavailable) {
@@ -489,7 +492,7 @@ FERMETURES: ${closureAlert ? JSON.stringify(closureAlert) : 'aucune'}
 CONFLITS: ${conflicts.length ? conflicts.join(' ; ') : 'aucun'}
 ITINERAIRE: ${JSON.stringify(context)}`;
     const r = await groqChat({
-      model: GROQ_TEXT_MODEL,
+      kind: 'text',
       messages: [{ role: 'system', content: system }, ...historyToGroqMessages(history), { role: 'user', content: query }],
       temperature: 0.35,
       max_tokens: 420,
@@ -497,6 +500,7 @@ ITINERAIRE: ${JSON.stringify(context)}`;
     if (r.ok) {
       answerText = r.content;
       synthSource = 'groq';
+      synthModel = r.model;
       synthError = null;
       const lower = normalizeText(answerText);
       const cited = route.stops.filter((s) => lower.includes(normalizeText(s.name).split(' ').slice(0, 3).join(' '))).length;
@@ -509,7 +513,7 @@ ITINERAIRE: ${JSON.stringify(context)}`;
   trace.push({
     n: 5,
     name: 'Synthèse ancrée (grounded)',
-    tool: synthSource === 'groq' ? `Groq ${GROQ_TEXT_MODEL}` : 'Template déterministe (fallback)',
+    tool: synthSource === 'groq' ? `Groq ${synthModel}` : 'Template déterministe (fallback)',
     status: synthSource === 'groq' ? 'ok' : 'fallback',
     ms: Math.round(now() - t),
     summary:
@@ -522,7 +526,7 @@ ITINERAIRE: ${JSON.stringify(context)}`;
   const totalMs = Math.round(now() - tStart);
   const engineMode =
     synthSource === 'groq'
-      ? `Groq Live${plannerSource === 'groq' ? '' : ' · planner regex'}`
+      ? `Groq Live · ${synthModel}${plannerSource === 'groq' ? '' : ' (planner regex)'}`
       : `Offline Fallback (${synthError})`;
 
   return {

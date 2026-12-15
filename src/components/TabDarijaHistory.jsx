@@ -110,7 +110,7 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
                 Traducteur Instantané Darija Qacentiniya ↔ FR / العربية / EN
               </h3>
               <p className="text-[11px] text-stone-500">
-                37 expressions vérifiées + traduction IA Groq (Llama-3.3-70B) avec mode hors-ligne.
+                37 expressions vérifiées + traduction IA Groq (modèle auto-détecté) avec mode hors-ligne.
               </p>
             </div>
 
