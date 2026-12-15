@@ -113,9 +113,9 @@ export default function GroqKeyModal({ isOpen, onClose, onSaved }) {
 
         <form onSubmit={handleSave} className="p-5 space-y-4">
           <p className="text-xs text-stone-600 leading-relaxed">
-            CirtaAI détecte automatiquement vos modèles actifs via{' '}
-            <code className="text-[11px] bg-stone-100 px-1 py-0.5 rounded">/openai/v1/models</code> (Chat, Vision &amp;
-            Whisper) avec bascule automatique vers le moteur RCR hors-ligne.
+            CirtaAI privilégie <strong className="text-stone-900">Qwen sur Groq</strong> (auto-détecté via{' '}
+            <code className="text-[11px] bg-stone-100 px-1 py-0.5 rounded">/openai/v1/models</code> pour Chat, Vision
+            &amp; Whisper) avec bascule automatique vers le moteur RCR hors-ligne.
           </p>
 
           <div>

@@ -18,17 +18,21 @@ export const GROQ_WHISPER_MODEL = 'whisper-large-v3-turbo';
 const NON_CHAT_MODEL_RE = /whisper|tts|playai|guard|safeguard|orpheus|distil-whisper|embed/i;
 
 const TEXT_PRIORITY_MATCHERS = [
+  (id) => /^qwen\/qwen3-32b$/i.test(id),
+  (id) => /^qwen-2\.5-32b$/i.test(id),
+  (id) => /^qwen-qwq-32b$/i.test(id),
+  (id) => /qwen/i.test(id),
   (id) => /llama-3\.3/i.test(id),
   (id) => /llama-4/i.test(id),
-  (id) => /qwen/i.test(id),
+  (id) => /llama-3\.1-8b-instant/i.test(id),
   (id) => /gpt-oss/i.test(id),
-  (id) => /llama-3\.1/i.test(id),
   (id) => /gemma/i.test(id),
 ];
 
 const VISION_PRIORITY_MATCHERS = [
-  (id) => /scout/i.test(id),
-  (id) => /maverick/i.test(id),
+  (id) => /qwen.*vl/i.test(id),
+  (id) => /llama-4-scout/i.test(id),
+  (id) => /llama-4-maverick/i.test(id),
   (id) => /vision|pixtral|llava|\bvl\b|-vl-/i.test(id),
 ];
 
@@ -217,7 +221,7 @@ export async function discoverGroqModels(explicitKey = null, forceRefresh = fals
 
     modelCache.set(apiKey, {
       text: classified.text.length ? classified.text : [GROQ_TEXT_MODEL, 'llama-3.1-8b-instant'],
-      vision: classified.vision.length ? classified.vision : [GROQ_VISION_MODEL],
+      vision: classified.vision,
       whisper: classified.whisper.length ? classified.whisper : [GROQ_WHISPER_MODEL, 'whisper-large-v3'],
       discovered: classified.activeIds.length > 0,
       diagnostic,
@@ -325,7 +329,9 @@ async function postChatOnce({ apiKey, model, messages, temperature, max_tokens, 
       return { ok: false, content: '', status: res.status, error, ms, model };
     }
     const data = await res.json();
-    const content = data?.choices?.[0]?.message?.content?.trim() || '';
+    let content = data?.choices?.[0]?.message?.content?.trim() || '';
+    // Strip reasoning tags (e.g. Qwen3 <think>...</think>) if emitted
+    content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/gi, '').trim();
     if (!content) return { ok: false, content: '', status: res.status, error: 'EMPTY_COMPLETION', ms, model };
     return { ok: true, content, status: res.status, error: null, ms, model };
   } catch (e) {
@@ -358,6 +364,9 @@ export async function groqChat({
 
   const apiKey = getActiveGroqKey();
   const candidates = await resolveGroqCandidates(kind, model);
+  if (kind === 'vision' && candidates.length === 0) {
+    return { ok: false, content: '', status: null, error: 'NO_VISION_MODEL', ms: 0, model: '' };
+  }
   let totalMs = 0;
   let lastResult = null;
 
