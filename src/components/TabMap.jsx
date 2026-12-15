@@ -9,6 +9,9 @@ import {
   Car,
   Layers,
   Navigation,
+  Route,
+  X,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   getAllNodes,
@@ -16,6 +19,7 @@ import {
   haversineKm,
   estimateTransit,
   STARTING_POINT_IDS,
+  isPassEligible,
 } from '../engine/rcrEngine';
 
 const CATEGORY_FILTERS = [
@@ -39,6 +43,8 @@ export default function TabMap({
   focusedNodeId,
   onOpenPass,
   dayCode,
+  activeRoute,
+  onClearRoute,
 }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -46,7 +52,7 @@ export default function TabMap({
 
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [selectedNode, setSelectedNode] = useState(() =>
-    getNodeById(focusedNodeId || 'pont_sidi_mcid')
+    getNodeById(focusedNodeId || activeRoute?.stops?.[0]?.id || 'pont_sidi_mcid')
   );
   const [showGraphEdges, setShowGraphEdges] = useState(true);
 
@@ -91,7 +97,7 @@ export default function TabMap({
     };
   }, []);
 
-  // Re-render markers and dashed polylines when filter, startNode, or selectedNode changes
+  // Re-render markers, graph edges, and synced Concierge route polyline
   useEffect(() => {
     const map = mapInstanceRef.current;
     const group = layerGroupRef.current;
@@ -99,10 +105,16 @@ export default function TabMap({
 
     group.clearLayers();
 
+    const routeStops = activeRoute?.stops || [];
+    const routeStart = activeRoute?.startNode || startNode;
+    const routeStopIndexMap = new Map(routeStops.map((s, idx) => [s.id, idx + 1]));
+
     const visibleNodes =
       categoryFilter === 'all'
         ? allNodes
-        : allNodes.filter((n) => n.category === categoryFilter || n.id === startNodeId);
+        : allNodes.filter(
+            (n) => n.category === categoryFilter || n.id === startNodeId || routeStopIndexMap.has(n.id)
+          );
 
     // 1. Dashed polylines for nearby_ids graph edges
     if (showGraphEdges) {
@@ -123,7 +135,7 @@ export default function TabMap({
             {
               color: '#064E3B',
               weight: 1.8,
-              opacity: 0.45,
+              opacity: 0.35,
               dashArray: '5, 6',
             }
           ).addTo(group);
@@ -131,8 +143,16 @@ export default function TabMap({
       });
     }
 
-    // Active route line between Ana rani hna and selectedNode
-    if (selectedNode && selectedNode.id !== startNode.id) {
+    // 2. Synced Concierge multi-stop route polyline
+    if (routeStops.length > 0) {
+      const coords = [[routeStart.lat, routeStart.lng], ...routeStops.map((s) => [s.lat, s.lng])];
+      L.polyline(coords, {
+        color: '#D97706',
+        weight: 4.5,
+        opacity: 0.95,
+      }).addTo(group);
+    } else if (selectedNode && selectedNode.id !== startNode.id) {
+      // Single leg preview when no active route
       L.polyline(
         [
           [startNode.lat, startNode.lng],
@@ -147,13 +167,17 @@ export default function TabMap({
       ).addTo(group);
     }
 
-    // 2. Category markers
+    // 3. Category & route markers (using custom divIcon / circleMarker — zero default PNG dependency)
     visibleNodes.forEach((node) => {
       const isStart = node.id === startNode.id;
       const isSelected = selectedNode?.id === node.id;
+      const routeIdx = routeStopIndexMap.get(node.id);
       const color = CAT_COLORS[node.category] || '#064E3B';
       const distKm = haversineKm(startNode.lat, startNode.lng, node.lat, node.lng);
       const transit = estimateTransit(distKm);
+      const accessBadge = isPassEligible(node)
+        ? `${node.price_da} DA · Pass sur place`
+        : 'Accès Libre · Gratuit (0 DA)';
 
       if (isStart) {
         const userIcon = L.divIcon({
@@ -162,13 +186,30 @@ export default function TabMap({
           iconSize: [110, 28],
           iconAnchor: [55, 14],
         });
-        const marker = L.marker([node.lat, node.lng], { icon: userIcon, zIndexOffset: 900 }).addTo(
-          group
-        );
+        const marker = L.marker([node.lat, node.lng], { icon: userIcon, zIndexOffset: 900 }).addTo(group);
         marker.bindPopup(
           `<div style="font-family:Inter,sans-serif;font-size:12px;">
             <strong style="color:#064E3B;">📍 Position simulée : ${node.name}</strong><br/>
-            <span>Aucun GPS requis (Haversine actif)</span>
+            <span>${accessBadge} · Haversine actif</span>
+          </div>`
+        );
+        marker.on('click', () => setSelectedNode(node));
+        return;
+      }
+
+      if (routeIdx) {
+        const stepIcon = L.divIcon({
+          className: 'cirta-route-pin',
+          html: `<div style="width:26px;height:26px;border-radius:9999px;background:#D97706;color:#FFFFFF;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;border:2.5px solid #FFFFFF;box-shadow:0 3px 10px rgba(0,0,0,0.35);">${routeIdx}</div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+        });
+        const marker = L.marker([node.lat, node.lng], { icon: stepIcon, zIndexOffset: 700 }).addTo(group);
+        marker.bindPopup(
+          `<div style="font-family:Inter,sans-serif;font-size:12px;max-width:220px;">
+            <strong style="color:#064E3B;">Étape ${routeIdx} · ${node.name}</strong><br/>
+            <span style="color:#D97706;font-weight:700;">${accessBadge}</span> · ${transit.distanceKm} km (${transit.walkMin} min à pied)<br/>
+            <p style="margin:4px 0 0;color:#44403C;font-size:11px;">${node.visual_cue}</p>
           </div>`
         );
         marker.on('click', () => setSelectedNode(node));
@@ -183,17 +224,27 @@ export default function TabMap({
         fillOpacity: 0.95,
       }).addTo(group);
 
-      const priceText = node.price_da === 0 ? 'Gratuit' : `${node.price_da} DA`;
       circle.bindPopup(
         `<div style="font-family:Inter,sans-serif;font-size:12px;max-width:210px;">
           <strong style="color:#064E3B;">${node.name}</strong><br/>
-          <span style="color:#D97706;font-weight:700;">${priceText}</span> · ${transit.distanceKm} km (${transit.walkMin} min à pied)<br/>
+          <span style="color:#D97706;font-weight:700;">${accessBadge}</span> · ${transit.distanceKm} km (${transit.walkMin} min à pied)<br/>
           <p style="margin:4px 0 0;color:#44403C;font-size:11px;">${node.visual_cue}</p>
         </div>`
       );
       circle.on('click', () => setSelectedNode(node));
     });
-  }, [allNodes, categoryFilter, startNode, startNodeId, selectedNode, showGraphEdges]);
+  }, [allNodes, categoryFilter, startNode, startNodeId, selectedNode, showGraphEdges, activeRoute]);
+
+  // Fit map bounds to active Concierge route when updated
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !activeRoute?.stops?.length) return;
+    const pts = [
+      [activeRoute.startNode?.lat ?? startNode.lat, activeRoute.startNode?.lng ?? startNode.lng],
+      ...activeRoute.stops.map((s) => [s.lat, s.lng]),
+    ];
+    map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
+  }, [activeRoute, startNode]);
 
   useEffect(() => {
     if (mapInstanceRef.current && focusedNodeId) {
@@ -205,9 +256,32 @@ export default function TabMap({
   const activeTransit = selectedNode
     ? estimateTransit(haversineKm(startNode.lat, startNode.lng, selectedNode.lat, selectedNode.lng))
     : null;
+  const canBookSelected = selectedNode ? isPassEligible(selectedNode) : false;
 
   return (
     <div className="space-y-3">
+      {/* Synced Concierge Route Banner */}
+      {activeRoute?.stops?.length > 0 && (
+        <div className="rounded-2xl bg-[#FEF3C7] border border-amber-400 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+          <div className="flex items-center gap-2 text-xs text-amber-950">
+            <Route className="w-4 h-4 text-[#D97706] shrink-0" />
+            <span>
+              <strong>Itinéraire Concierge synchronisé :</strong>{' '}
+              {activeRoute.stops.map((s, i) => `${i + 1}. ${s.name}`).join(' → ')} ({activeRoute.totalKm} km ·{' '}
+              {activeRoute.totalCostDa} DA)
+            </span>
+          </div>
+          {onClearRoute && (
+            <button
+              onClick={onClearRoute}
+              className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-50"
+            >
+              <X className="w-3 h-3" /> Effacer tracé
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Top Bar: Ana rani hna + Filter Pills */}
       <div className="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -251,10 +325,7 @@ export default function TabMap({
                   : 'bg-[#FAF8F5] text-stone-700 border-stone-200 hover:bg-stone-100'
               }`}
             >
-              <span
-                className="w-2.5 h-2.5 rounded-full"
-                style={{ backgroundColor: cat.color }}
-              />
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat.color }} />
               {cat.label}
             </button>
           ))}
@@ -273,9 +344,7 @@ export default function TabMap({
             <div>
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#064E3B] border border-emerald-200">
-                  {selectedNode.open_days.includes(dayCode)
-                    ? `Ouvert (${dayCode})`
-                    : `Fermé (${dayCode})`}
+                  {selectedNode.open_days.includes(dayCode) ? `Ouvert (${dayCode})` : `Fermé (${dayCode})`}
                 </span>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
                   {selectedNode.source_name}
@@ -314,14 +383,20 @@ export default function TabMap({
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-stone-300 text-stone-800 text-xs font-bold hover:bg-stone-50"
             >
-              <ExternalLink className="w-3.5 h-3.5" /> Google Maps
+              <ExternalLink className="w-3.5 h-3.5" /> Ouvrir sur Google Maps
             </a>
-            <button
-              onClick={() => onOpenPass(selectedNode)}
-              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#064E3B] text-white text-xs font-bold hover:bg-[#065F46]"
-            >
-              <Ticket className="w-3.5 h-3.5 text-amber-300" /> Chid Blassa (Pass)
-            </button>
+            {canBookSelected ? (
+              <button
+                onClick={() => onOpenPass(selectedNode)}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#064E3B] text-white text-xs font-bold hover:bg-[#065F46]"
+              >
+                <Ticket className="w-3.5 h-3.5 text-amber-300" /> Chid Blassa (Pass Gratuit)
+              </button>
+            ) : (
+              <span className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-50 text-[#064E3B] border border-emerald-200 text-xs font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Accès Libre · Gratuit (0 DA)
+              </span>
+            )}
           </div>
         </div>
       )}

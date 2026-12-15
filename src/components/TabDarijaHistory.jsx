@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Languages,
   BookOpen,
   Volume2,
+  Square,
   Maximize2,
   X,
   Search,
@@ -14,7 +15,13 @@ import {
 } from 'lucide-react';
 import phrasebook from '../data/darija_phrasebook.json';
 import historyTimeline from '../data/history_timeline.json';
-import { translateDarijaPhrase, speakText } from '../engine/rcrEngine';
+import {
+  translateDarijaPhrase,
+  speakText,
+  stopSpeaking,
+  subscribeSpeech,
+  getActiveSpeechId,
+} from '../engine/rcrEngine';
 
 const PHRASE_CATEGORIES = [
   'Tous',
@@ -35,6 +42,17 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
   const [selectedDictCard, setSelectedDictCard] = useState(null);
   const [merchantCard, setMerchantCard] = useState(null);
   const [historyLang, setHistoryLang] = useState('fr');
+  const [activeSpeech, setActiveSpeech] = useState(() => getActiveSpeechId());
+
+  useEffect(() => subscribeSpeech(setActiveSpeech), []);
+
+  const toggleSpeak = (id, text, lang, fallbackText) => {
+    if (activeSpeech === id) {
+      stopSpeaking();
+      return;
+    }
+    speakText(text, lang, { id, fallbackText, fallbackLang: 'fr' });
+  };
 
   const filteredPhrases = phrasebook.filter((p) => {
     const matchesCat = activeCategory === 'Tous' || p.category === activeCategory;
@@ -95,7 +113,7 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
                 Traducteur IA Darija Constantinoise (Qacentiniya)
               </h3>
               <p className="text-[11px] text-stone-500">
-                Traduction contextuelle directe par Groq Llama-3.3-70B (Darija Latine & Arabe, FR, EN) — comprend l'argot et les fautes de frappe.
+                Traduction contextuelle directe par Groq (Darija Latine & Arabe, FR, EN) — comprend l'argot et les fautes de frappe.
               </p>
             </div>
 
@@ -150,10 +168,21 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => speakText(liveTranslation.darija_latin, 'fr')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-[#064E3B] border border-emerald-200 text-[11px] font-bold"
+                      onClick={() =>
+                        toggleSpeak('darija_live', liveTranslation.darija_latin, 'darija', liveTranslation.fr)
+                      }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${
+                        activeSpeech === 'darija_live'
+                          ? 'bg-red-50 text-red-700 border-red-200'
+                          : 'bg-white text-[#064E3B] border-emerald-200'
+                      }`}
                     >
-                      <Volume2 className="w-3.5 h-3.5" /> Écouter
+                      {activeSpeech === 'darija_live' ? (
+                        <Square className="w-3 h-3 fill-current" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}{' '}
+                      {activeSpeech === 'darija_live' ? 'Arrêter' : 'Écouter'}
                     </button>
                     <button
                       onClick={() => setMerchantCard(liveTranslation)}
@@ -308,10 +337,21 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
-                      onClick={() => speakText(item.darija_latin, 'fr')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
+                      onClick={() =>
+                        toggleSpeak(`phrase_${item.id}`, item.darija_latin, 'darija', item.fr)
+                      }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold ${
+                        activeSpeech === `phrase_${item.id}`
+                          ? 'bg-red-50 border-red-200 text-red-700'
+                          : 'bg-white border-stone-300 text-stone-800 hover:bg-stone-100'
+                      }`}
                     >
-                      <Volume2 className="w-3.5 h-3.5 text-[#064E3B]" /> Écouter
+                      {activeSpeech === `phrase_${item.id}` ? (
+                        <Square className="w-3 h-3 fill-current" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5 text-[#064E3B]" />
+                      )}{' '}
+                      {activeSpeech === `phrase_${item.id}` ? 'Arrêter' : 'Écouter'}
                     </button>
                     <button
                       onClick={() => setMerchantCard(item)}
@@ -393,10 +433,21 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
                         <Clock className="w-3 h-3" /> {era.period_years}
                       </span>
                       <button
-                        onClick={() => speakText(summary, historyLang)}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#064E3B] bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200"
+                        onClick={() =>
+                          toggleSpeak(`era_${era.id}`, summary, historyLang, era.summary_fr || era.summary_en)
+                        }
+                        className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg border ${
+                          activeSpeech === `era_${era.id}`
+                            ? 'text-red-700 bg-red-50 border-red-200'
+                            : 'text-[#064E3B] bg-emerald-50 border-emerald-200'
+                        }`}
                       >
-                        <Volume2 className="w-3.5 h-3.5" /> Écouter
+                        {activeSpeech === `era_${era.id}` ? (
+                          <Square className="w-3 h-3 fill-current" />
+                        ) : (
+                          <Volume2 className="w-3.5 h-3.5" />
+                        )}{' '}
+                        {activeSpeech === `era_${era.id}` ? 'Arrêter' : 'Écouter'}
                       </button>
                     </div>
 
@@ -478,10 +529,17 @@ export default function TabDarijaHistory({ onExploreEraWithAgent }) {
               <p>🇬🇧 {merchantCard.en}</p>
             </div>
             <button
-              onClick={() => speakText(merchantCard.darija_latin, 'fr')}
+              onClick={() =>
+                toggleSpeak(`merchant_${merchantCard.id}`, merchantCard.darija_latin, 'darija', merchantCard.fr)
+              }
               className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-amber-500 text-stone-950 text-sm font-black hover:bg-amber-400 transition"
             >
-              <Volume2 className="w-5 h-5" /> Prononcer à voix haute
+              {activeSpeech === `merchant_${merchantCard.id}` ? (
+                <Square className="w-4 h-4 fill-current" />
+              ) : (
+                <Volume2 className="w-5 h-5" />
+              )}{' '}
+              {activeSpeech === `merchant_${merchantCard.id}` ? 'Arrêter' : 'Prononcer à voix haute'}
             </button>
           </div>
 

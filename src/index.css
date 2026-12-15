@@ -5,18 +5,29 @@
 @layer base {
   html,
   body {
-    background-color: #FAF8F5;
-    color: #1C1917;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #FAF9F6;
+    color: #18201D;
+    font-family: 'Poppins', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
 }
 
 .font-arabic {
   font-family: 'Cairo', 'Noto Sans Arabic', Tahoma, sans-serif;
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -25,28 +36,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(6, 78, 59, 0.22);
+  background: rgba(13, 59, 46, 0.22);
   border-radius: 9999px;
 }
 
-/* Leaflet map container overrides */
 .leaflet-container {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Poppins', system-ui, sans-serif;
   z-index: 10;
-}
-
-@keyframes scanline {
-  0% {
-    top: 8%;
-  }
-  50% {
-    top: 88%;
-  }
-  100% {
-    top: 8%;
-  }
-}
-
-.animate-scanline {
-  animation: scanline 1.8s ease-in-out infinite;
 }

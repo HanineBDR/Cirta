@@ -536,6 +536,50 @@
     "en": "Book your spot before going",
     "ar": "احجز مكانك قبل الذهاب",
     "pronunciation": "Chid blas-sa qbal ma t-rouh",
-    "context_note": "D'où le bouton 'Chid Blassa (Pass Gratuit)' dans CirtaAI."
+    "context_note": "D'où le bouton 'Chid Blassa (Pass Gratuit)' dans CirtaAI !"
+  },
+  {
+    "id": "qac_8",
+    "category": "Expressions Qacentiniya",
+    "darija_latin": "T'wahacht Qacentina w hawa el gorges",
+    "darija_ar": "توحشت قسنطينة وهوا القورج",
+    "fr": "Constantine et l'air de ses gorges m'ont manqué",
+    "en": "I missed Constantine and the breeze of its gorges",
+    "ar": "اشتقت لقسنطينة وهواء أخاديدها",
+    "pronunciation": "T-wa-hacht Qa-cen-ti-na w ha-wa el gorges",
+    "context_note": "Phrase nostalgique très fréquente chez la diaspora constantinoise."
+  },
+  {
+    "id": "mak_9",
+    "category": "Makla",
+    "darija_latin": "Wach kayen Jari Frik w Bourek ?",
+    "darija_ar": "واش كاين جاري فريك وبوراك؟",
+    "fr": "Avez-vous du Jari Frik et du Bourek ?",
+    "en": "Do you have Jari Frik and Bourek?",
+    "ar": "هل يتوفر الجاري بالفريك والبوراك؟",
+    "pronunciation": "Wach ka-yen dja-ri frik w bou-rak",
+    "context_note": "Soupe traditionnelle constantinoise très appréciée."
+  },
+  {
+    "id": "souk_8",
+    "category": "Souk & Prix",
+    "darija_latin": "Bghit Pass blach (sans compte) l'el blassa hadi",
+    "darija_ar": "بغيت باس بلاش (بدون حساب) للبلاصة هاذي",
+    "fr": "Je veux un Pass gratuit sans compte pour cet endroit",
+    "en": "I want a free account-free Pass for this place",
+    "ar": "أريد بطاقة مرور مجانية بدون حساب لهذا المكان",
+    "pronunciation": "B-ghit pass bla-ch lel blas-sa ha-di",
+    "context_note": "Référence au parcours sans compte ni paiement en ligne."
+  },
+  {
+    "id": "trn_8",
+    "category": "Transport & Taxi",
+    "darija_latin": "Qadach y'akhoudh el mchi b'el sqayem ?",
+    "darija_ar": "قداش ياخذ المشي بالصقايم؟",
+    "fr": "Combien de temps prend la marche à pied ?",
+    "en": "How long does it take on foot?",
+    "ar": "كم يستغرق الوصول سيراً على الأقدام؟",
+    "pronunciation": "Qa-dach ya-khoudh el m-chi bel sqa-yem",
+    "context_note": "Utile pour estimer le temps de marche entre deux points."
   }
 ]

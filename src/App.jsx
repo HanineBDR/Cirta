@@ -1,256 +1,77 @@
-import React, { useState } from 'react';
-import {
-  Compass,
-  Clock,
-  Activity,
-  Map as MapIcon,
-  Languages,
-  Camera,
-  KeyRound,
-  MapPin,
-  CheckCircle2,
-} from 'lucide-react';
-import {
-  getCurrentDayCode,
-  getNodeById,
-  generateOfflinePass,
-} from './engine/rcrEngine';
-import TabConcierge from './components/TabConcierge';
-import TabChronoEscapade from './components/TabChronoEscapade';
-import TabBridgePulse from './components/TabBridgePulse';
-import TabMap from './components/TabMap';
-import TabDarijaHistory from './components/TabDarijaHistory';
-import CirtaLensModal from './components/CirtaLensModal';
-import OfflinePassModal from './components/OfflinePassModal';
-import GroqKeyModal from './components/GroqKeyModal';
+import React, { useEffect, useState } from 'react';
+import kgData from './data/constantine_kg.json';
+import phrasebookData from './data/darija_phrasebook.json';
+import historyData from './data/history_timeline.json';
 
-const TABS = [
-  { id: 'concierge', label: 'Concierge IA', shortLabel: 'Concierge', icon: Compass },
-  { id: 'chrono', label: 'Chrono-Escapade', shortLabel: 'Chrono', icon: Clock },
-  { id: 'pulse', label: 'BridgePulse Live', shortLabel: 'BridgePulse', icon: Activity },
-  { id: 'map', label: 'Carte & Lieux', shortLabel: 'Carte', icon: MapIcon },
-  { id: 'culture', label: 'Darija & Histoire', shortLabel: 'Darija', icon: Languages },
-];
+import Navbar, { Footer } from './components/Navbar.jsx';
+import HomeView from './components/HomeView.jsx';
+import FoodStaysView from './components/FoodStaysView.jsx';
+import VisionBridgesView from './components/VisionBridgesView.jsx';
+import DarijaPassesView from './components/DarijaPassesView.jsx';
+import EmergencyView from './components/EmergencyView.jsx';
+
+const VALID_VIEWS = ['home', 'food', 'vision', 'darija', 'emergency'];
+
+function getHashView() {
+  const hash = (window.location.hash || '').replace(/^#\/?/, '').trim();
+  return VALID_VIEWS.includes(hash) ? hash : 'home';
+}
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('concierge');
-  const [startNodeId, setStartNodeId] = useState('place_breche');
-  const [dayCode, setDayCode] = useState(() => getCurrentDayCode());
-  const [focusedMapNodeId, setFocusedMapNodeId] = useState(null);
+  const [activeView, setActiveView] = useState(getHashView);
+  const [anchorId, setAnchorId] = useState('hotel_cirta');
 
-  const [cirtaLensOpen, setCirtaLensOpen] = useState(false);
-  const [groqModalOpen, setGroqModalOpen] = useState(false);
-  const [activePass, setActivePass] = useState(null);
-  const [toastMsg, setToastMsg] = useState('');
-  const [externalQueryTrigger, setExternalQueryTrigger] = useState(null);
+  useEffect(() => {
+    const onHashChange = () => setActiveView(getHashView());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 4000);
+  const handleNavigate = (view) => {
+    if (!VALID_VIEWS.includes(view)) return;
+    setActiveView(view);
+    if (window.location.hash !== `#${view}`) {
+      window.location.hash = view;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenPass = (node) => {
-    const pass = generateOfflinePass(node, { dayLabel: dayCode });
-    setActivePass(pass);
-  };
+  // Placeholder hooks for wiring RCR backend / Whisper / multilingual-e5-base / Groq openai/gpt-oss-120b
+  const handleAskAgent = null;
+  const handleTranscribeAudio = null;
 
-  const handleLocationUpdatedFromLens = (matchedNode) => {
-    setStartNodeId(matchedNode.id);
-    showToast(`Position mise à jour : Vous êtes devant ${matchedNode.name} ✓`);
-  };
-
-  const handleExploreAroundFromLens = (matchedNode) => {
-    setStartNodeId(matchedNode.id);
-    setActiveTab('concierge');
-    setExternalQueryTrigger({
-      query: `Je suis devant ${matchedNode.name}, que visiter et où manger autour à pied ?`,
-      startNodeId: matchedNode.id,
-      ts: Date.now(),
-    });
-  };
-
-  const handleJumpToMapSpot = (nodeId) => {
-    setFocusedMapNodeId(nodeId);
-    setActiveTab('map');
-  };
-
-  const handleExploreEraWithAgent = (agentQuery) => {
-    setActiveTab('concierge');
-    setExternalQueryTrigger({
-      query: agentQuery,
-      startNodeId,
-      ts: Date.now(),
-    });
-  };
-
-  const currentStartNode = getNodeById(startNodeId);
+  if (activeView === 'emergency') {
+    return <EmergencyView onBack={() => handleNavigate('home')} />;
+  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-stone-900">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-[#064E3B] text-white shadow-md">
-        <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 font-black text-lg flex items-center justify-center shadow shrink-0">
-              C
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-extrabold tracking-tight truncate">
-                  CirtaAI
-                </h1>
-                <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 text-amber-200">
-                  Constantine
-                </span>
-              </div>
-              <p className="text-[11px] text-emerald-100 truncate flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-amber-300 shrink-0" />
-                <span className="truncate">
-                  Ana rani hna : <strong className="text-white">{currentStartNode.name}</strong>
-                </span>
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-light-surface text-light-on-surface font-body flex flex-col">
+      <Navbar activeView={activeView} onNavigate={handleNavigate} />
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => setCirtaLensOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-[#D97706] hover:bg-amber-600 text-white text-xs font-extrabold shadow transition"
-            >
-              <Camera className="w-4 h-4" />
-              <span className="hidden xs:inline sm:inline">Scanner un lieu</span>
-              <span className="sm:hidden">Photo</span>
-            </button>
-
-            <button
-              onClick={() => setGroqModalOpen(true)}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 transition"
-              title="Configurer clé API Groq"
-              aria-label="Configuration Groq"
-            >
-              <KeyRound className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Desktop / Tablet Top Navigation */}
-        <nav className="hidden md:block bg-[#053F30] border-t border-white/10">
-          <div className="max-w-5xl mx-auto px-6 flex items-center gap-1">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition ${
-                    active
-                      ? 'border-amber-400 text-amber-300 bg-white/5'
-                      : 'border-transparent text-emerald-100 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      </header>
-
-      {/* Live Toast Notification */}
-      {toastMsg && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 max-w-md w-[92%] bg-stone-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-amber-400/50 flex items-center gap-2.5 text-xs font-bold">
-          <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0" />
-          <span>{toastMsg}</span>
-        </div>
+      {activeView === 'home' && (
+        <HomeView
+          kgData={kgData}
+          anchorId={anchorId}
+          onAnchorChange={setAnchorId}
+          onNavigate={handleNavigate}
+          onAskAgent={handleAskAgent}
+          onTranscribeAudio={handleTranscribeAudio}
+        />
       )}
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 pt-4 pb-24 md:pb-8">
-        {activeTab === 'concierge' && (
-          <TabConcierge
-            startNodeId={startNodeId}
-            onChangeStartNode={setStartNodeId}
-            dayCode={dayCode}
-            onChangeDayCode={setDayCode}
-            onOpenCirtaLens={() => setCirtaLensOpen(true)}
-            onOpenPass={handleOpenPass}
-            externalQueryTrigger={externalQueryTrigger}
-            onConsumedExternalQuery={() => setExternalQueryTrigger(null)}
-          />
-        )}
+      {activeView === 'food' && (
+        <FoodStaysView kgData={kgData} historyData={historyData} anchorId={anchorId} />
+      )}
 
-        {activeTab === 'chrono' && (
-          <TabChronoEscapade dayCode={dayCode} onOpenPass={handleOpenPass} />
-        )}
+      {activeView === 'vision' && (
+        <VisionBridgesView kgData={kgData} onAnchorChange={setAnchorId} />
+      )}
 
-        {activeTab === 'pulse' && (
-          <TabBridgePulse onJumpToSpot={handleJumpToMapSpot} />
-        )}
+      {activeView === 'darija' && (
+        <DarijaPassesView phrasebookData={phrasebookData} kgData={kgData} />
+      )}
 
-        {activeTab === 'map' && (
-          <TabMap
-            startNodeId={startNodeId}
-            onChangeStartNode={setStartNodeId}
-            focusedNodeId={focusedMapNodeId}
-            onOpenPass={handleOpenPass}
-            dayCode={dayCode}
-          />
-        )}
-
-        {activeTab === 'culture' && (
-          <TabDarijaHistory onExploreEraWithAgent={handleExploreEraWithAgent} />
-        )}
-      </main>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
-        <div className="grid grid-cols-5">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[10px] font-bold transition ${
-                  active ? 'text-[#064E3B]' : 'text-stone-500'
-                }`}
-              >
-                <div
-                  className={`p-1.5 rounded-xl transition ${
-                    active ? 'bg-[#FEF3C7] text-[#064E3B]' : ''
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-                <span className="truncate max-w-full">{tab.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Global Modals */}
-      <CirtaLensModal
-        isOpen={cirtaLensOpen}
-        onClose={() => setCirtaLensOpen(false)}
-        onLocationUpdated={handleLocationUpdatedFromLens}
-        onExploreAround={handleExploreAroundFromLens}
-        onOpenPass={handleOpenPass}
-      />
-
-      <OfflinePassModal
-        passData={activePass}
-        onClose={() => setActivePass(null)}
-      />
-
-      <GroqKeyModal
-        isOpen={groqModalOpen}
-        onClose={() => setGroqModalOpen(false)}
-        onSaved={() => showToast('Clé API Groq mise à jour ✓')}
-      />
+      <Footer onNavigate={handleNavigate} />
     </div>
   );
 }
