@@ -7,7 +7,7 @@ const NAV_ITEMS = [
   { id: 'darija', label: '4. Darija & Passes' },
 ];
 
-export default function Navbar({ activeView, onNavigate }) {
+export default function Navbar({ activeView, onNavigate, onOpenGroqModal }) {
   return (
     <header className="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
@@ -70,6 +70,20 @@ export default function Navbar({ activeView, onNavigate }) {
             </span>
             <span>Emergency &amp; Safety</span>
           </button>
+
+          {onOpenGroqModal && (
+            <button
+              type="button"
+              onClick={onOpenGroqModal}
+              title="Configurer clé API Groq (Qwen / Whisper)"
+              aria-label="Configuration Groq"
+              className="rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary hover:bg-light-surface-variant w-10 h-10 inline-flex items-center justify-center transition-colors duration-state-change"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                key
+              </span>
+            </button>
+          )}
         </nav>
       </div>
     </header>

@@ -1,4 +1,50 @@
 import React, { useMemo, useState } from 'react';
+import { identifyLandmarkFromPhoto, resizeImageToJpegDataUrl } from '../engine/rcrEngine';
+
+const STORAGE_KEY = 'cirta_posted_photos_v1';
+
+function loadPostedPhotos() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Persistence helper: saves immediately to localStorage (`cirta_posted_photos_v1`).
+ * To connect a shared backend later without changing UI code, plug in an async
+ * HTTP upload here (e.g., Cloudinary unsigned upload, REST API, or Supabase Storage):
+ *
+ *   // const res = await fetch('https://your-endpoint.example/photos', {
+ *   //   method: 'POST',
+ *   //   headers: { 'Content-Type': 'application/json' },
+ *   //   body: JSON.stringify(item),
+ *   // });
+ *   // if (res.ok) return await res.json();
+ */
+async function publishPhotoToStore(item) {
+  const existing = loadPostedPhotos();
+  const next = [item, ...existing];
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Storage quota exceeded — keep UI state responsive
+  }
+  return next;
+}
+
+function deletePhotoFromStore(id) {
+  const next = loadPostedPhotos().filter((p) => p.id !== id);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+  return next;
+}
 
 const QUICK_PICKS = [
   {
@@ -46,24 +92,74 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
   const [activeKey, setActiveKey] = useState('suspension');
   const [storyLang, setStoryLang] = useState('en');
   const [uploadedPreview, setUploadedPreview] = useState(null);
+  const [caption, setCaption] = useState('');
+  const [postedPhotos, setPostedPhotos] = useState(loadPostedPhotos);
+  const [posting, setPosting] = useState(false);
+  const [postFeedback, setPostFeedback] = useState('');
+  const [identifiedRecord, setIdentifiedRecord] = useState(null);
+  const [visionStatus, setVisionStatus] = useState('');
   const [crowd, setCrowd] = useState('Calm');
   const [spotSaved, setSpotSaved] = useState(false);
 
   const activePick = QUICK_PICKS.find((p) => p.key === activeKey) || QUICK_PICKS[0];
   const activeRecord = useMemo(
-    () => kgData.find((item) => item.id === activePick.id) || kgData[0],
-    [kgData, activePick]
+    () => identifiedRecord || kgData.find((item) => item.id === activePick.id) || kgData[0],
+    [identifiedRecord, kgData, activePick]
   );
 
   const storyField = STORY_LANGS.find((l) => l.id === storyLang)?.field || 'story_en';
   const storyText = activeRecord?.[storyField] || activeRecord?.story_en || '';
 
-  const handlePhotoUpload = (e) => {
+  const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setUploadedPreview(reader.result);
-    reader.readAsDataURL(file);
+    setVisionStatus('Analysing photo...');
+    try {
+      const compressedDataUrl = await resizeImageToJpegDataUrl(file, 800, 0.75);
+      setUploadedPreview(compressedDataUrl);
+      setPostFeedback('Photo compressed & ready to post.');
+      const res = await identifyLandmarkFromPhoto({ base64DataUrl: compressedDataUrl, fileName: file.name });
+      if (res?.matchedNode) {
+        setIdentifiedRecord(res.matchedNode);
+        setVisionStatus(`${res.engineMode} • ${Math.round(res.confidence * 100)}%`);
+        onAnchorChange?.(res.matchedNode.id);
+      }
+    } catch {
+      setPostFeedback('Could not process that image.');
+      setVisionStatus('Photo ready');
+    }
+  };
+
+  const handlePostPhoto = async () => {
+    const src = uploadedPreview || activePick.img;
+    if (!src) return;
+    setPosting(true);
+    try {
+      const newPost = {
+        id: `photo_${Date.now()}`,
+        src,
+        caption: caption.trim() || activeRecord?.name || activePick.label,
+        spotId: activeRecord?.id || activePick.id,
+        spotName: activeRecord?.name || activePick.label,
+        postedAt: new Date().toLocaleString([], {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }),
+      };
+      const updated = await publishPhotoToStore(newPost);
+      setPostedPhotos(updated);
+      setCaption('');
+      setUploadedPreview(null);
+      setPostFeedback('Photo posted to gallery!');
+      setTimeout(() => setPostFeedback(''), 2500);
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  const handleDeletePhoto = (id) => {
+    setPostedPhotos(deletePhotoFromStore(id));
   };
 
   const handleSetAnchor = () => {
@@ -81,12 +177,12 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
           CirtaLens Vision &amp; BridgePulse
         </h1>
         <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose">
-          Identify any bridge, palace, or alley from a photo, read its story in 4 languages, and check gorge visibility—with zero live GPS tracking.
+          Identify any bridge, palace, or alley from a photo, post snapshots with no account, read stories in 4 languages, and check gorge visibility—zero live GPS.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Identifier + Result Card */}
+        {/* Left: Identifier + Post + Result Card */}
         <section className="lg:col-span-7 flex flex-col gap-6">
           <div className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm p-6 flex flex-col gap-5">
             <div className="flex items-center justify-between gap-3">
@@ -94,7 +190,7 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
                 CirtaLens Landmark Identifier
               </h2>
               <span className="font-body text-label-md rounded-full bg-light-surface-variant text-light-primary px-3 py-1">
-                No GPS Required
+                No GPS • No Account
               </span>
             </div>
 
@@ -112,7 +208,7 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
                   Upload or Snap a Photo of a Bridge, Monument, or Alley
                 </span>
                 <span className="font-body text-body-md text-light-on-surface-variant">
-                  Works offline with saved photos too
+                  Auto-compressed (max 800px JPEG) • Works offline
                 </span>
               </div>
               <input
@@ -138,6 +234,8 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
                       onClick={() => {
                         setActiveKey(pick.key);
                         setUploadedPreview(null);
+                        setIdentifiedRecord(null);
+                        setVisionStatus('');
                       }}
                       className={
                         active
@@ -154,6 +252,31 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
                 })}
               </div>
             </div>
+
+            {/* Post Photo Bar (no account required) */}
+            <div className="pt-3 border-t border-light-outline-variant/40 flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
+                placeholder={`Optional caption (default: ${activeRecord?.name || activePick.label})`}
+                className="flex-1 rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={posting}
+                onClick={handlePostPhoto}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary text-light-on-primary px-5 py-2.5 min-h-[44px] hover:bg-light-primary-container transition-colors shrink-0 disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  add_a_photo
+                </span>
+                <span className="font-body text-label-lg">{posting ? 'Posting...' : 'Post Photo'}</span>
+              </button>
+            </div>
+            {postFeedback && (
+              <p className="font-body text-label-md text-light-primary -mt-2">{postFeedback}</p>
+            )}
           </div>
 
           <article className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm overflow-hidden flex flex-col">
@@ -175,7 +298,7 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
                       Identified Landmark
                     </span>
                     <span className="rounded-full bg-warm-gold-soft text-warm-gold-ink px-3 py-1 font-mono text-mono-md">
-                      {activePick.year}
+                      {visionStatus || activePick.year}
                     </span>
                   </div>
                   <h3 className="font-headline text-headline-sm text-light-on-surface">
@@ -315,6 +438,58 @@ export default function VisionBridgesView({ kgData, onAnchorChange }) {
           </div>
         </aside>
       </div>
+
+      {/* Posted Photos Gallery (persisted in localStorage) */}
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
+              Posted Photos ({postedPhotos.length})
+            </h2>
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Saved locally across reloads (zero account required). Ready to connect to a shared HTTP store.
+            </p>
+          </div>
+        </div>
+
+        {postedPhotos.length === 0 ? (
+          <div className="rounded-xl bg-light-surface-container-low border border-dashed border-light-outline-variant p-8 text-center text-body-md text-light-on-surface-variant">
+            No photos posted yet. Upload a photo or pick a sample landmark above and tap &ldquo;Post Photo&rdquo;.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+            {postedPhotos.map((photo) => (
+              <article
+                key={photo.id}
+                className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm overflow-hidden flex flex-col"
+              >
+                <div className="h-48 bg-light-surface-container overflow-hidden">
+                  <img src={photo.src} alt={photo.caption} className="w-full h-full object-cover" />
+                </div>
+                <div className="p-4 flex flex-col gap-2 flex-1 justify-between">
+                  <div className="flex flex-col gap-1">
+                    <h3 className="font-body text-title-md text-light-on-surface">{photo.caption}</h3>
+                    <span className="font-body text-label-md text-light-primary">{photo.spotName}</span>
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">
+                      {photo.postedAt}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePhoto(photo.id)}
+                    className="self-start inline-flex items-center gap-1 rounded-full bg-emergency-tint text-emergency-ink px-3 py-1.5 text-label-md font-body hover:bg-light-error-container transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      delete
+                    </span>
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }

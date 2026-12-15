@@ -1,4 +1,35 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Send,
+  Mic,
+  Square,
+  ImagePlus,
+  X,
+  Volume2,
+  VolumeX,
+  Trash2,
+  Loader2,
+  MapPin,
+  Sparkles,
+  Cpu,
+  Ticket,
+  ExternalLink,
+  CheckCircle2,
+} from 'lucide-react';
+import {
+  getActiveGroqKey,
+  getCurrentDayCode,
+  runChatTurn,
+  runImageChat,
+  transcribeAudio,
+  speakText,
+  stopSpeaking,
+  subscribeSpeech,
+  getActiveSpeechId,
+  resizeImageToJpegDataUrl,
+  isPassEligible,
+} from '../engine/rcrEngine';
+import RcrInspector from './RcrInspector';
 
 const HERO_IMG =
   'https://lh3.googleusercontent.com/aida/ALJJyrByH-mJHQ3NaI1B5Slgc5TcQM3labYR3Drym2s0H5gWgQxIieJ4xmNbuHm0kF7mnaByQOhggYhYrMsxzkQblIYM0sVeUFuh1_27ij05rcRcGAILdX3goFAVJnXCFv6SSq7960P-4nJ-nRl9knTPz9WOnRnGzMpmI1NXJxU61qvVlrHQwCjVg3-5cNF9meIhJf7dDIvUyrGD2oTBz7_UVgNFI_dCeOs1n_YXks5zbjg-MXVFGpVUVbIY5I0x110jNI0';
@@ -13,64 +44,41 @@ const HIGHLIGHT_IMAGES = {
 };
 
 const LANG_OPTIONS = [
-  { id: 'en', label: 'English' },
-  { id: 'fr', label: 'Français' },
-  { id: 'ar', label: 'العربية' },
-  { id: 'dz', label: 'Darija' },
+  { id: 'en', label: 'English', speech: 'en-US' },
+  { id: 'fr', label: 'Français', speech: 'fr-FR' },
+  { id: 'ar', label: 'العربية', speech: 'ar-DZ' },
+  { id: 'dz', label: 'Darija', speech: 'fr-FR' },
 ];
 
 const VIBES = ['2h Quick Escapade', 'Food + Historique', 'Calm & Low-Stairs'];
 
-const DEFAULT_CONVERSATIONS = {
-  en: {
-    user: 'I am at {spot} with {vibe}. Where can I get authentic Chakhchoukha and see a historic landmark without steep stairs?',
-    ai: "From {spot}, walk 7 minutes along flat Rue Larbi Ben M'Hidi to Dar Chakhchoukha & Trida (750 DZD, cash). Note: Palais d'Ahmed Bey is closed on Fridays—if today is Friday, enjoy the flat Sidi M'Cid panoramic terrace instead.",
-    trace:
-      "Checked Friday museum hours (Palais d'Ahmed Bey & Cirta Museum), static distance from {spot} (no live GPS), and cash DZD budget.",
-  },
-  fr: {
-    user: 'Je suis à {spot} ({vibe}). Où manger une vraie Chakhchoukha et voir un monument historique sans escaliers raides ?',
-    ai: "Depuis {spot}, marchez 7 minutes vers Dar Chakhchoukha & Trida (750 DA, espèces). Attention : le Palais d'Ahmed Bey est fermé le vendredi — profitez plutôt de la terrasse panoramique de Sidi M'Cid.",
-    trace:
-      "Horaires du vendredi vérifiés (Palais d'Ahmed Bey & Musée Cirta), distance statique depuis {spot} (sans GPS direct) et budget cash DZD.",
-  },
-  ar: {
-    user: 'أنا في {spot} ({vibe}). أين أجد شخشوخة قسنطينية أصلية ومعلم تاريخي بدون أدراج حادة؟',
-    ai: 'من {spot}، امشِ 7 دقائق إلى دار الشخشوخة والتريدة (750 دج نقداً). تنبيه: قصر أحمد باي مغلق يوم الجمعة — يمكنك التوجه إلى شرفة سيدي مسيد البانورامية.',
-    trace:
-      'تم التحقق من عطلة الجمعة للمتاحف، والمسافة الثابتة من {spot} (بدون GPS مباشر)، والميزانية النقدية بالدينار.',
-  },
-  dz: {
-    user: 'Rani f {spot} ({vibe}). Win nakol Chakhchoukha mliha w nchouf blasa tarikhia bla drouj bzaf?',
-    ai: "Men {spot}, emchi 7 dqaïq l Dar Chakhchoukha & Trida (750 DA cash). Rd balek: Palais d'Ahmed Bey maghlouq nhar el Djemaa — tqder trouh l Sidi M'Cid!",
-    trace:
-      "T'haqqaqna men waqt el Djemaa, el masafa men {spot} (bla GPS direct), w souma b'el DZD cash.",
-  },
+const WELCOME_BY_LANG = {
+  en: "Salam! 👋 I'm **CirtaAI**, your Constantine guide.\nChat with me by text ✍️, send me a **photo** 📷 of any place, or talk by **voice** 🎤!",
+  fr: "Salam ! 👋 Je suis **CirtaAI**, votre guide à Constantine.\nÉcrivez-moi ✍️, envoyez-moi une **photo** 📷 d'un lieu, ou parlez au **micro** 🎤 !",
+  ar: 'سلام! 👋 أنا **CirtaAI**، دليلك في قسنطينة.\nراسلني كتابةً ✍️، أرسل لي **صورة** 📷 لأي مكان، أو تحدث بالصوت 🎤!',
+  dz: "Salam! 👋 Ana **CirtaAI**, el guide ta3ek f Qacentina.\nAhder m3aya b'el ktiba ✍️, ab3athli **taswira** 📷 ta3 blassa, wla ahder m3aya b'el **sout** 🎤!",
 };
 
 const PROMPT_PRESETS = [
   {
     id: 'chakhchoukha',
     label: 'Chakhchoukha near here & its history',
-    user: 'Tell me about Chakhchoukha near {spot} and its history.',
-    ai: 'Chakhchoukha Constantinoise uses ultra-thin hand-torn Rqaq sheets simmered in a rich saffron-tomato sauce. Near {spot}, try Dar Chakhchoukha & Trida (750 DZD cash) or Le Rocher Gourmand in Bardo (1,100 DZD, open Fridays).',
-    trace: 'Matched food records resto_chakhchoukha_souk (750 DZD) and resto_chakhchoukha_bardo (1,100 DZD, open Fri).',
+    query: 'Tell me about Chakhchoukha near {spot} and where to eat it.',
   },
   {
     id: 'walk',
     label: '2-hour walk from my hotel',
-    user: 'Plan a 2-hour walk starting from {spot} ({vibe}).',
-    ai: "Start at {spot} → 8 min flat walk to Place de la Brèche → 10 min toward Sidi M'Cid Bridge → 25 min Jawzia & mint tea break → 15 min return to {spot} with buffer.",
-    trace: 'Built static round-trip itinerary from anchor {spot} with 15-min traffic/walking buffer (no live GPS).',
+    query: 'Plan a 2-hour walk starting from {spot} ({vibe}).',
   },
   {
     id: 'palais',
     label: "Is Palais d'Ahmed Bey open today?",
-    user: "Is Palais d'Ahmed Bey open today?",
-    ai: "Palais d'Ahmed Bey is open Saturday–Thursday (200 DZD cash) and closed on Fridays. Open alternative nearby: Sidi M'Cid Bridge & Rhumel Gorge Overlook (0 DZD, open 24h).",
-    trace: "Checked open_days on palais_ahmed_bey (no 'Ven') and paired with pont_sidi_mcid (open daily).",
+    query: "Je veux visiter Palais d'Ahmed Bey aujourd'hui depuis {spot}, c'est ouvert ?",
   },
 ];
+
+let msgCounter = 0;
+const newId = () => `m_${Date.now()}_${msgCounter++}`;
 
 function haversineKm(a, b) {
   const R = 6371;
@@ -89,21 +97,54 @@ function walkMinutes(anchor, item) {
   return Math.max(2, Math.round((km / 4.5) * 60));
 }
 
+function RichText({ text }) {
+  const parts = (text || '').split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((p, i) =>
+    p.startsWith('**') && p.endsWith('**') ? (
+      <strong key={i} className="font-bold text-light-on-surface">
+        {p.slice(2, -2)}
+      </strong>
+    ) : (
+      <React.Fragment key={i}>{p}</React.Fragment>
+    )
+  );
+}
+
+function makeWelcomeMsg(langId) {
+  return {
+    id: 'welcome',
+    role: 'bot',
+    kind: 'chat',
+    text: WELCOME_BY_LANG[langId] || WELCOME_BY_LANG.dz,
+    engineMode: 'CirtaAI',
+    lang: langId === 'dz' ? 'darija' : langId,
+  };
+}
+
 export default function HomeView({
   kgData,
   anchorId,
   onAnchorChange,
   onNavigate,
-  onAskAgent,
-  onTranscribeAudio,
+  onOpenPass,
 }) {
   const [vibe, setVibe] = useState(VIBES[0]);
-  const [lang, setLang] = useState('en');
-  const [reasoningOpen, setReasoningOpen] = useState(false);
+  const [lang, setLang] = useState('dz');
+  const [messages, setMessages] = useState(() => [makeWelcomeMsg('dz')]);
   const [queryInput, setQueryInput] = useState('');
+  const [pendingImage, setPendingImage] = useState(null); // { dataUrl, name }
   const [loading, setLoading] = useState(false);
-  const [audioStatus, setAudioStatus] = useState('');
-  const audioInputRef = useRef(null);
+  const [voiceState, setVoiceState] = useState('idle'); // idle | recording | transcribing
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [speakingId, setSpeakingId] = useState(() => getActiveSpeechId());
+
+  const messagesRef = useRef(messages);
+  const scrollRef = useRef(null);
+  const imageInputRef = useRef(null);
+  const recorderRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const chunksRef = useRef([]);
+  const streamRef = useRef(null);
 
   const anchorOptions = useMemo(
     () =>
@@ -123,13 +164,6 @@ export default function HomeView({
       .replace(/\{spot\}/g, activeAnchor?.name || 'Hôtel Cirta')
       .replace(/\{vibe\}/g, vibe);
 
-  const [chatState, setChatState] = useState({
-    user: DEFAULT_CONVERSATIONS.en.user,
-    ai: DEFAULT_CONVERSATIONS.en.ai,
-    trace: DEFAULT_CONVERSATIONS.en.trace,
-    isTemplate: true,
-  });
-
   const highlights = useMemo(() => {
     const ids = ['palais_ahmed_bey', 'pont_sidi_mcid', 'patisserie_jawzia_breche'];
     return ids
@@ -144,84 +178,231 @@ export default function HomeView({
       }));
   }, [kgData, activeAnchor]);
 
+  useEffect(() => {
+    messagesRef.current = messages;
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, loading]);
+
+  useEffect(() => subscribeSpeech(setSpeakingId), []);
+
+  useEffect(
+    () => () => {
+      stopSpeaking();
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      recognitionRef.current?.abort?.();
+    },
+    []
+  );
+
+  const pushMessage = (msg) => setMessages((prev) => [...prev, { id: newId(), ...msg }]);
+
   const handleLangChange = (nextLang) => {
     setLang(nextLang);
-    setChatState({ ...DEFAULT_CONVERSATIONS[nextLang], isTemplate: true });
+    setMessages((prev) =>
+      prev.length === 1 && prev[0].id === 'welcome' ? [makeWelcomeMsg(nextLang)] : prev
+    );
   };
 
-  const handleAsk = async (promptText, presetObj = null) => {
-    const q = (promptText || '').trim();
-    if (!q && !presetObj) return;
-
-    // Placeholder hook for wiring RCR / multilingual-e5-base / Groq openai/gpt-oss-120b
-    if (typeof onAskAgent === 'function') {
-      setLoading(true);
-      try {
-        const res = await onAskAgent({
-          query: q || formatTpl(presetObj.user),
-          anchorId: activeAnchor?.id,
-          anchorName: activeAnchor?.name,
-          vibe,
-          lang,
-        });
-        if (res && res.answer) {
-          setChatState({
-            user: q || formatTpl(presetObj.user),
-            ai: res.answer,
-            trace: res.reasoning || 'Grounded via CirtaAI RCR pipeline.',
-            isTemplate: false,
-          });
-          setQueryInput('');
-          return;
-        }
-      } finally {
-        setLoading(false);
-      }
+  const speakMsg = (msg) => {
+    if (speakingId === msg.id) {
+      stopSpeaking();
+      return;
     }
+    speakText(msg.text, msg.lang, { id: msg.id });
+  };
 
-    if (presetObj) {
-      setChatState({
-        user: presetObj.user,
-        ai: presetObj.ai,
-        trace: presetObj.trace,
-        isTemplate: true,
-      });
-    } else {
-      setChatState({
-        user: q,
-        ai: DEFAULT_CONVERSATIONS[lang].ai,
-        trace: DEFAULT_CONVERSATIONS[lang].trace,
-        isTemplate: false,
-      });
-    }
+  const sendMessage = async (rawText, opts = {}) => {
+    const text = (rawText ?? queryInput).trim();
+    const image = opts.image !== undefined ? opts.image : pendingImage;
+    if ((!text && !image) || loading) return;
+
+    const history = messagesRef.current.filter((m) => m.id !== 'welcome');
+    pushMessage({
+      role: 'user',
+      text,
+      image: image?.dataUrl || null,
+      viaVoice: Boolean(opts.viaVoice),
+    });
     setQueryInput('');
-  };
+    setPendingImage(null);
+    setLoading(true);
 
-  const handleAudioPick = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (typeof onTranscribeAudio === 'function') {
-      setAudioStatus('Transcribing via Whisper...');
-      try {
-        const transcript = await onTranscribeAudio(file);
-        if (transcript) {
-          setQueryInput(transcript);
-          setAudioStatus('Transcribed — tap Ask CirtaAI.');
-        } else {
-          setAudioStatus('Audio hook returned empty.');
-        }
-      } catch {
-        setAudioStatus('Whisper hook not connected yet.');
+    let reply;
+    try {
+      if (image) {
+        reply = await runImageChat({
+          dataUrl: image.dataUrl,
+          fileName: image.name,
+          question: text,
+          history,
+        });
+      } else {
+        reply = await runChatTurn(text, {
+          history,
+          startNodeId: opts.startNodeId || activeAnchor?.id || 'hotel_cirta',
+          dayCode: getCurrentDayCode(),
+          forcePlan: opts.forcePlan,
+        });
       }
-    } else {
-      setAudioStatus('Whisper ready: connect onTranscribeAudio prop.');
+    } catch {
+      reply = {
+        kind: 'chat',
+        text: 'Smahli, kayen mochkil. Jarreb marra okhra 🙏',
+        engineMode: 'Erreur',
+        lang: 'darija',
+      };
     }
-    e.target.value = '';
+
+    const botMsg = { id: newId(), role: 'bot', ...reply };
+    setMessages((prev) => [...prev, botMsg]);
+    setLoading(false);
+
+    if (reply.matchedNode && typeof onAnchorChange === 'function') {
+      onAnchorChange(reply.matchedNode.id);
+    }
+
+    if (opts.viaVoice || autoSpeak) {
+      speakText(botMsg.text, botMsg.lang, { id: botMsg.id });
+    }
   };
 
-  const displayedUser = chatState.isTemplate ? formatTpl(chatState.user) : chatState.user;
-  const displayedAi = chatState.isTemplate ? formatTpl(chatState.ai) : chatState.ai;
-  const displayedTrace = chatState.isTemplate ? formatTpl(chatState.trace) : chatState.trace;
+  /* ---------------- Photo ---------------- */
+  const handlePickImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageToJpegDataUrl(file, 800, 0.75);
+      setPendingImage({ dataUrl, name: file.name });
+    } catch {
+      pushMessage({
+        role: 'bot',
+        kind: 'chat',
+        text: 'Ma qdertch nqra had taswira 😕. Jarreb wahda okhra.',
+        lang: 'darija',
+      });
+    }
+  };
+
+  /* ---------------- Voice ---------------- */
+  const SpeechRecognitionCtor =
+    typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+
+  const startBrowserRecognition = () => {
+    const rec = new SpeechRecognitionCtor();
+    const activeSpeechLang = LANG_OPTIONS.find((l) => l.id === lang)?.speech || 'fr-FR';
+    rec.lang = activeSpeechLang;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalText = '';
+    rec.onresult = (ev) => {
+      let interim = '';
+      for (let i = 0; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalText = t;
+        else interim += t;
+      }
+      setQueryInput(finalText || interim);
+    };
+    rec.onerror = (ev) => {
+      setVoiceState('idle');
+      if (ev.error === 'not-allowed') {
+        pushMessage({
+          role: 'bot',
+          kind: 'chat',
+          text: '🎤 Accès au micro refusé. Autorisez le micro dans votre navigateur.',
+          lang: 'fr',
+        });
+      }
+    };
+    rec.onend = () => {
+      setVoiceState('idle');
+      recognitionRef.current = null;
+      if (finalText.trim()) sendMessage(finalText, { viaVoice: true, image: null });
+    };
+    recognitionRef.current = rec;
+    setVoiceState('recording');
+    rec.start();
+  };
+
+  const startWhisperRecording = async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    streamRef.current = stream;
+    const recorder = new MediaRecorder(stream);
+    chunksRef.current = [];
+    recorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunksRef.current.push(ev.data);
+    };
+    recorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+      if (blob.size < 1000) {
+        setVoiceState('idle');
+        return;
+      }
+      setVoiceState('transcribing');
+      try {
+        const text = await transcribeAudio(blob);
+        setVoiceState('idle');
+        if (text) sendMessage(text, { viaVoice: true, image: null });
+      } catch {
+        setVoiceState('idle');
+        pushMessage({
+          role: 'bot',
+          kind: 'chat',
+          text: '🎤 Ma qdertch nfhem el vocal. Jarreb marra okhra.',
+          lang: 'darija',
+        });
+      }
+    };
+    recorderRef.current = recorder;
+    recorder.start();
+    setVoiceState('recording');
+  };
+
+  const toggleVoice = async () => {
+    if (voiceState === 'transcribing') return;
+    if (voiceState === 'recording') {
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') recorderRef.current.stop();
+      if (recognitionRef.current) recognitionRef.current.stop();
+      if (!recorderRef.current && !recognitionRef.current) setVoiceState('idle');
+      recorderRef.current = null;
+      return;
+    }
+    stopSpeaking();
+    try {
+      const canWhisper =
+        getActiveGroqKey() && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
+      if (canWhisper) {
+        await startWhisperRecording();
+      } else if (SpeechRecognitionCtor) {
+        startBrowserRecognition();
+      } else {
+        pushMessage({
+          role: 'bot',
+          kind: 'chat',
+          text: '🎤 Votre navigateur ne supporte pas la reconnaissance vocale. Utilisez Chrome/Edge ou ajoutez une clé Groq (🔑).',
+          lang: 'fr',
+        });
+      }
+    } catch {
+      setVoiceState('idle');
+      pushMessage({
+        role: 'bot',
+        kind: 'chat',
+        text: '🎤 Accès au micro refusé. Autorisez le micro dans votre navigateur.',
+        lang: 'fr',
+      });
+    }
+  };
+
+  const clearChat = () => {
+    stopSpeaking();
+    setMessages([makeWelcomeMsg(lang)]);
+  };
 
   return (
     <div className="flex-1">
@@ -251,12 +432,15 @@ export default function HomeView({
           </div>
         </div>
 
-        {/* Static "Where Am I?" Anchor Strip (No live browser GPS) */}
+        {/* Static "Where Am I?" Anchor Strip */}
         <div className="relative z-20 -mt-10 mx-2 sm:mx-6 lg:mx-10 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-md p-4 sm:p-5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleAsk('', DEFAULT_CONVERSATIONS[lang]);
+              sendMessage(
+                `Je suis à ${activeAnchor?.name || 'Hôtel Cirta'} (${vibe}), propose-moi un itinéraire adapté.`,
+                { image: null, forcePlan: true }
+              );
             }}
             className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end"
           >
@@ -324,15 +508,15 @@ export default function HomeView({
         </div>
       </section>
 
-      {/* Main Split: Concierge + Highlights */}
+      {/* Main Split: Real Concierge Chat (Text + Photo + Voice) + Highlights */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left: Concierge */}
+          {/* Left: Real Multi-Turn Concierge Chat */}
           <div className="lg:col-span-6">
-            <article className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm p-6 flex flex-col gap-5">
+            <article className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm p-5 sm:p-6 flex flex-col gap-4">
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant/40 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                       forum
                     </span>
@@ -340,115 +524,302 @@ export default function HomeView({
                   <div>
                     <h2 className="font-headline text-headline-sm text-light-on-surface">CirtaAI Concierge</h2>
                     <p className="font-body text-label-md text-light-on-surface-variant">
-                      Verified schedules • Cash DZD prices
+                      Chat, Photo 📷 &amp; Vocal 🎤 • Qwen on Groq
                     </p>
                   </div>
                 </div>
 
-                <div
-                  role="tablist"
-                  aria-label="Concierge language"
-                  className="inline-flex flex-wrap gap-1 rounded-full bg-light-surface-container-low p-1 border border-light-outline-variant/60"
-                >
-                  {LANG_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => handleLangChange(opt.id)}
-                      className={
-                        lang === opt.id
-                          ? 'rounded-full bg-light-primary text-light-on-primary px-3 py-1.5 text-label-md font-body'
-                          : 'rounded-full text-light-on-surface-variant hover:text-light-on-surface px-3 py-1.5 text-label-md font-body'
-                      }
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <div
+                    role="tablist"
+                    aria-label="Concierge language"
+                    className="inline-flex flex-wrap gap-1 rounded-full bg-light-surface-container-low p-1 border border-light-outline-variant/60"
+                  >
+                    {LANG_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleLangChange(opt.id)}
+                        className={
+                          lang === opt.id
+                            ? 'rounded-full bg-light-primary text-light-on-primary px-2.5 py-1 text-label-md font-body'
+                            : 'rounded-full text-light-on-surface-variant hover:text-light-on-surface px-2.5 py-1 text-label-md font-body'
+                        }
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setAutoSpeak((v) => !v)}
+                    title="Lire automatiquement les réponses"
+                    className={`p-2 rounded-full border text-xs transition ${
+                      autoSpeak
+                        ? 'bg-emerald-50 border-light-primary text-light-primary'
+                        : 'bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant'
+                    }`}
+                  >
+                    {autoSpeak ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearChat}
+                    title="Nouvelle conversation"
+                    className="p-2 rounded-full border bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant hover:text-emergency-crimson transition"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </header>
 
-              <div className="flex flex-col gap-4">
-                <div
-                  dir={lang === 'ar' ? 'rtl' : 'ltr'}
-                  className="self-end max-w-[85%] rounded-xl rounded-tr-sm bg-light-surface-container-low border border-light-outline-variant/50 px-4 py-3"
-                >
-                  <p className="font-body text-body-md text-light-on-surface">{displayedUser}</p>
-                </div>
-
-                <div
-                  dir={lang === 'ar' ? 'rtl' : 'ltr'}
-                  className="self-start max-w-[92%] rounded-xl rounded-tl-sm bg-light-surface-variant/60 border border-light-primary/20 p-4 flex flex-col gap-3"
-                >
-                  <p className="font-body text-body-md text-light-on-surface">{displayedAi}</p>
-
-                  <div>
-                    <button
-                      type="button"
-                      aria-expanded={reasoningOpen}
-                      onClick={() => setReasoningOpen((v) => !v)}
-                      className="inline-flex items-center gap-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-3.5 py-1.5 text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
-                    >
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                        verified
-                      </span>
-                      <span className="font-body text-label-md">How CirtaAI Checked This</span>
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                        {reasoningOpen ? 'expand_less' : 'expand_more'}
-                      </span>
-                    </button>
-                    {reasoningOpen && (
-                      <div className="mt-2.5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/60 p-3 flex flex-col gap-1.5">
-                        <span className="font-body text-label-md text-light-primary">Verified Local Checks:</span>
-                        <p className="font-body text-body-md text-light-on-surface-variant">{displayedTrace}</p>
+              {/* Scrollable Conversation Thread */}
+              <div
+                ref={scrollRef}
+                className="flex flex-col gap-3.5 max-h-[440px] min-h-[260px] overflow-y-auto pr-1"
+              >
+                {messages.map((msg) => {
+                  if (msg.role === 'user') {
+                    return (
+                      <div key={msg.id} className="flex justify-end">
+                        <div className="max-w-[85%] rounded-xl rounded-tr-sm bg-light-primary text-light-on-primary px-4 py-2.5 text-sm shadow-sm space-y-2">
+                          {msg.image && (
+                            <img
+                              src={msg.image}
+                              alt="Photo envoyée"
+                              className="rounded-lg max-h-48 w-auto object-cover"
+                            />
+                          )}
+                          {msg.text && (
+                            <p dir="auto" className="whitespace-pre-line leading-relaxed">
+                              {msg.viaVoice && <Mic className="inline w-3.5 h-3.5 mr-1 text-amber-300" />}
+                              {msg.text}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    )}
+                    );
+                  }
+
+                  const isPlan = msg.kind === 'plan' && msg.result;
+                  return (
+                    <div key={msg.id} className="flex flex-col items-start gap-1.5">
+                      <div className="w-full max-w-[96%] rounded-xl rounded-tl-sm bg-light-surface-container-low border border-light-outline-variant/60 p-3.5 text-sm text-light-on-surface space-y-2.5">
+                        <p dir="auto" className="whitespace-pre-line leading-relaxed font-body text-body-md">
+                          <RichText text={msg.text} />
+                        </p>
+
+                        {msg.matchedNode && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => onAnchorChange(msg.matchedNode.id)}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-[#064E3B] border border-emerald-200 hover:bg-emerald-100"
+                            >
+                              <MapPin className="w-3 h-3" /> Ana rani hna : {msg.matchedNode.name}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                sendMessage(
+                                  `Je suis devant ${msg.matchedNode.name}, que visiter et où manger autour à pied ?`,
+                                  { image: null, forcePlan: true, startNodeId: msg.matchedNode.id }
+                                )
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-warm-gold-soft text-warm-gold-ink border border-amber-300 hover:bg-amber-100"
+                            >
+                              <Sparkles className="w-3 h-3" /> Wach kayen qrib?
+                            </button>
+                          </div>
+                        )}
+
+                        {isPlan && (
+                          <div className="space-y-2.5 pt-1">
+                            <RcrInspector result={msg.result} />
+
+                            {msg.result.stops?.length > 0 && (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {msg.result.stops.map((stop, idx) => {
+                                  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${stop.lat},${stop.lng}`;
+                                  const canBook = isPassEligible(stop);
+                                  return (
+                                    <div
+                                      key={stop.id}
+                                      className="rounded-lg bg-white border border-stone-200 p-2.5 text-xs space-y-1.5"
+                                    >
+                                      <div className="flex items-start justify-between gap-1.5">
+                                        <span className="font-bold text-stone-900">
+                                          {idx + 1}. {stop.name}
+                                        </span>
+                                        <span className="px-1.5 py-0.5 rounded bg-warm-gold-soft text-warm-gold-ink font-bold shrink-0">
+                                          {stop.price_da === 0 ? '0 DA' : `${stop.price_da} DA`}
+                                        </span>
+                                      </div>
+                                      {stop.transitFromStart && (
+                                        <p className="text-[11px] text-stone-600">
+                                          {stop.transitFromStart.distanceKm} km · {stop.transitFromStart.walkMin} min à pied
+                                        </p>
+                                      )}
+                                      <div className="flex items-center gap-1.5 pt-1">
+                                        <a
+                                          href={mapsUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-stone-300 text-[10px] font-bold text-stone-700 hover:bg-stone-50"
+                                        >
+                                          <ExternalLink className="w-3 h-3" /> Maps
+                                        </a>
+                                        {canBook && onOpenPass ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => onOpenPass(stop)}
+                                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-light-primary text-white text-[10px] font-bold hover:bg-light-primary-container"
+                                          >
+                                            <Ticket className="w-3 h-3 text-amber-300" /> Chid Blassa
+                                          </button>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 text-[#064E3B] border border-emerald-200 text-[10px] font-bold">
+                                            <CheckCircle2 className="w-3 h-3" /> Accès Libre (0 DA)
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2.5 px-1">
+                        <button
+                          type="button"
+                          onClick={() => speakMsg(msg)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-light-on-surface-variant hover:text-light-primary"
+                        >
+                          {speakingId === msg.id ? (
+                            <VolumeX className="w-3.5 h-3.5 text-emergency-crimson" />
+                          ) : (
+                            <Volume2 className="w-3.5 h-3.5" />
+                          )}
+                          {speakingId === msg.id ? 'Arrêter' : 'Écouter'}
+                        </button>
+                        {msg.engineMode && msg.id !== 'welcome' && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-stone-500">
+                            <Cpu className="w-3 h-3" /> {msg.engineMode}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {loading && (
+                  <div className="flex justify-start">
+                    <div className="rounded-xl rounded-tl-sm bg-light-surface-container-low border border-light-outline-variant/60 px-4 py-3 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-stone-400 animate-bounce" />
+                      <span className="w-2 h-2 rounded-full bg-stone-400 animate-bounce [animation-delay:150ms]" />
+                      <span className="w-2 h-2 rounded-full bg-stone-400 animate-bounce [animation-delay:300ms]" />
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
-              {/* Optional Input + Whisper Audio Hook */}
+              {/* Pending Photo Preview */}
+              {pendingImage && (
+                <div className="relative inline-block self-start">
+                  <img
+                    src={pendingImage.dataUrl}
+                    alt="Aperçu"
+                    className="h-20 rounded-xl border border-light-outline-variant object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPendingImage(null)}
+                    className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-stone-900 text-white flex items-center justify-center"
+                    aria-label="Retirer la photo"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* Composer: Photo + Text + Live Mic + Send */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleAsk(queryInput);
+                  sendMessage();
                 }}
                 className="flex items-center gap-2 pt-1"
               >
                 <input
-                  type="text"
-                  value={queryInput}
-                  onChange={(e) => setQueryInput(e.target.value)}
-                  placeholder="Ask in EN, FR, AR, or Darija..."
-                  className="flex-1 rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                />
-                <input
-                  ref={audioInputRef}
+                  ref={imageInputRef}
                   type="file"
-                  accept="audio/*"
+                  accept="image/*"
                   className="sr-only"
-                  onChange={handleAudioPick}
+                  onChange={handlePickImage}
                 />
                 <button
                   type="button"
-                  title="Voice query (Whisper hook)"
-                  aria-label="Upload voice query"
-                  onClick={() => audioInputRef.current?.click()}
-                  className="w-11 h-11 rounded-full bg-warm-gold-soft text-warm-gold-ink hover:bg-light-secondary-container flex items-center justify-center shrink-0"
+                  title="Envoyer une photo"
+                  aria-label="Envoyer une photo"
+                  onClick={() => imageInputRef.current?.click()}
+                  className="w-11 h-11 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-primary hover:border-light-primary flex items-center justify-center shrink-0 transition"
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                    mic
-                  </span>
+                  <ImagePlus className="w-5 h-5" />
                 </button>
-                <button
-                  type="submit"
-                  className="rounded-full bg-light-primary text-light-on-primary px-4 min-h-[44px] font-body text-label-md hover:bg-light-primary-container shrink-0"
-                >
-                  Send
-                </button>
+
+                <input
+                  type="text"
+                  dir="auto"
+                  value={queryInput}
+                  onChange={(e) => setQueryInput(e.target.value)}
+                  placeholder={
+                    voiceState === 'recording'
+                      ? '🎤 Je vous écoute...'
+                      : voiceState === 'transcribing'
+                      ? 'Transcription...'
+                      : pendingImage
+                      ? 'Question sur la photo (optionnel)...'
+                      : 'Ask in EN, FR, AR, or Darija...'
+                  }
+                  className="flex-1 min-w-0 rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                />
+
+                {queryInput.trim() || pendingImage ? (
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="rounded-full bg-light-primary text-light-on-primary px-4 min-h-[44px] inline-flex items-center gap-1.5 font-body text-label-md hover:bg-light-primary-container shrink-0 disabled:opacity-60"
+                  >
+                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                    <span>Send</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={toggleVoice}
+                    disabled={loading || voiceState === 'transcribing'}
+                    title={voiceState === 'recording' ? 'Arrêter et envoyer' : 'Message vocal'}
+                    aria-label="Message vocal"
+                    className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition disabled:opacity-60 ${
+                      voiceState === 'recording'
+                        ? 'bg-emergency-crimson text-white animate-pulse'
+                        : 'bg-warm-gold-soft text-warm-gold-ink hover:bg-light-secondary-container'
+                    }`}
+                  >
+                    {voiceState === 'transcribing' ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : voiceState === 'recording' ? (
+                      <Square className="w-4 h-4 fill-current" />
+                    ) : (
+                      <Mic className="w-5 h-5" />
+                    )}
+                  </button>
+                )}
               </form>
-              {audioStatus && (
-                <p className="font-body text-label-sm text-light-on-surface-variant -mt-3">{audioStatus}</p>
-              )}
 
               <footer className="pt-2 border-t border-light-outline-variant/40 flex flex-col gap-2.5">
                 <span className="font-body text-label-md text-light-on-surface-variant">1-Tap Questions:</span>
@@ -457,7 +828,7 @@ export default function HomeView({
                     <button
                       key={preset.id}
                       type="button"
-                      onClick={() => handleAsk('', preset)}
+                      onClick={() => sendMessage(formatTpl(preset.query), { image: null })}
                       className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant px-4 py-2 min-h-[40px] text-light-on-surface hover:border-light-primary transition-colors font-body text-label-md"
                     >
                       {preset.label}
