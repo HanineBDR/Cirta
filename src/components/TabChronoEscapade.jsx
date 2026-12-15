@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   MessageSquareQuote,
 } from 'lucide-react';
-import { generateChronoEscapade } from '../engine/rcrEngine';
+import { generateChronoEscapade, isPassEligible } from '../engine/rcrEngine';
 
 const HOTELS = [
   { id: 'hotel_marriott', label: 'Constantine Marriott Hotel (5★)' },
@@ -253,12 +253,16 @@ export default function TabChronoEscapade({ dayCode, onOpenPass }) {
                         <ShieldCheck className="w-3.5 h-3.5" /> {item.node.source_name} ·{' '}
                         {item.node.trust_level}
                       </span>
-                      <button
-                        onClick={() => onOpenPass(item.node)}
-                        className="underline hover:text-emerald-900 font-bold"
-                      >
-                        Pass étape gratuit →
-                      </button>
+                      {isPassEligible(item.node) ? (
+                        <button
+                          onClick={() => onOpenPass(item.node)}
+                          className="underline hover:text-emerald-900 font-bold"
+                        >
+                          Pass étape gratuit →
+                        </button>
+                      ) : (
+                        <span className="text-emerald-800 font-bold">Accès Libre · Gratuit (0 DA)</span>
+                      )}
                     </div>
                   )}
                 </div>

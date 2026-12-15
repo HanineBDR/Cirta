@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   MapPin,
   Footprints,
@@ -6,10 +6,18 @@ import {
   ExternalLink,
   Ticket,
   Volume2,
+  Square,
   ShieldCheck,
   Clock,
+  CheckCircle2,
 } from 'lucide-react';
-import { speakText } from '../engine/rcrEngine';
+import {
+  speakText,
+  stopSpeaking,
+  subscribeSpeech,
+  getActiveSpeechId,
+  isPassEligible,
+} from '../engine/rcrEngine';
 
 const CATEGORY_META = {
   monument: { label: 'Monument', color: 'bg-emerald-50 text-[#064E3B] border-emerald-200' },
@@ -20,8 +28,15 @@ const CATEGORY_META = {
 
 export default function StopCard({ stop, dayCode, onOpenPass, index }) {
   const [storyLang, setStoryLang] = useState('fr');
+  const speechId = `stop_${stop.id}_${index ?? 0}`;
+  const [activeSpeech, setActiveSpeech] = useState(() => getActiveSpeechId());
+
+  useEffect(() => subscribeSpeech(setActiveSpeech), []);
+
+  const isSpeaking = activeSpeech === speechId;
   const cat = CATEGORY_META[stop.category] || CATEGORY_META.monument;
   const isOpen = !dayCode || stop.open_days.includes(dayCode);
+  const canBookPass = isPassEligible(stop);
 
   const storyText =
     storyLang === 'darija'
@@ -33,6 +48,18 @@ export default function StopCard({ stop, dayCode, onOpenPass, index }) {
       : stop.story_fr;
 
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${stop.lat},${stop.lng}`;
+
+  const handleSpeak = () => {
+    if (isSpeaking) {
+      stopSpeaking();
+      return;
+    }
+    speakText(storyText, storyLang, {
+      id: speechId,
+      fallbackText: stop.story_fr || stop.story_en,
+      fallbackLang: 'fr',
+    });
+  };
 
   return (
     <div className="bg-white rounded-2xl border border-stone-200 shadow-sm hover:shadow-md transition p-4 space-y-3">
@@ -74,9 +101,7 @@ export default function StopCard({ stop, dayCode, onOpenPass, index }) {
       {/* Haversine Distance & Transit */}
       {stop.transitFromStart && (
         <div className="flex flex-wrap items-center gap-3 text-xs text-stone-600 bg-[#FAF8F5] rounded-xl px-3 py-2 border border-stone-200/70">
-          <span className="font-semibold text-stone-800">
-            {stop.transitFromStart.distanceKm} km
-          </span>
+          <span className="font-semibold text-stone-800">{stop.transitFromStart.distanceKm} km</span>
           <span className="inline-flex items-center gap-1">
             <Footprints className="w-3.5 h-3.5 text-[#064E3B]" /> {stop.transitFromStart.walkMin} min à pied
           </span>
@@ -112,9 +137,7 @@ export default function StopCard({ stop, dayCode, onOpenPass, index }) {
                 key={l.id}
                 onClick={() => setStoryLang(l.id)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
-                  storyLang === l.id
-                    ? 'bg-[#064E3B] text-white shadow-sm'
-                    : 'text-stone-600 hover:text-stone-900'
+                  storyLang === l.id ? 'bg-[#064E3B] text-white shadow-sm' : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
                 {l.label}
@@ -123,18 +146,21 @@ export default function StopCard({ stop, dayCode, onOpenPass, index }) {
           </div>
 
           <button
-            onClick={() => speakText(storyText, storyLang)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-[#064E3B] border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100 transition"
+            onClick={handleSpeak}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+              isSpeaking
+                ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
+                : 'bg-emerald-50 text-[#064E3B] border-emerald-200 hover:bg-emerald-100'
+            }`}
           >
-            <Volume2 className="w-3.5 h-3.5" /> Écouter
+            {isSpeaking ? <Square className="w-3 h-3 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
+            {isSpeaking ? 'Arrêter' : 'Écouter'}
           </button>
         </div>
 
         <p
           dir={storyLang === 'ar' ? 'rtl' : 'ltr'}
-          className={`text-xs text-stone-700 leading-relaxed ${
-            storyLang === 'ar' ? 'font-arabic text-sm' : ''
-          }`}
+          className={`text-xs text-stone-700 leading-relaxed ${storyLang === 'ar' ? 'font-arabic text-sm' : ''}`}
         >
           {storyText}
         </p>
@@ -150,12 +176,18 @@ export default function StopCard({ stop, dayCode, onOpenPass, index }) {
         >
           <ExternalLink className="w-3.5 h-3.5" /> Ouvrir sur Google Maps
         </a>
-        <button
-          onClick={() => onOpenPass(stop)}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#064E3B] text-white text-xs font-bold hover:bg-[#065F46] transition shadow-sm"
-        >
-          <Ticket className="w-3.5 h-3.5 text-amber-300" /> Chid Blassa (Pass Gratuit)
-        </button>
+        {canBookPass ? (
+          <button
+            onClick={() => onOpenPass(stop)}
+            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#064E3B] text-white text-xs font-bold hover:bg-[#065F46] transition shadow-sm"
+          >
+            <Ticket className="w-3.5 h-3.5 text-amber-300" /> Chid Blassa (Pass Gratuit)
+          </button>
+        ) : (
+          <span className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 text-[#064E3B] border border-emerald-200 text-xs font-bold">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Accès Libre · Gratuit (0 DA)
+          </span>
+        )}
       </div>
     </div>
   );

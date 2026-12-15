@@ -1,11 +1,39 @@
 import constantineKG from '../data/constantine_kg.json';
 import phrasebook from '../data/darija_phrasebook.json';
 
-export const DEFAULT_GROQ_KEY = import.meta.env?.VITE_GROQ_API_KEY || '';
+import {
+  DEFAULT_GROQ_KEY,
+  GROQ_TEXT_MODEL,
+  GROQ_VISION_MODEL,
+  GROQ_TRANSCRIBE_ENDPOINT,
+  GROQ_WHISPER_MODEL,
+  getActiveGroqKey,
+  saveGroqKey,
+  groqChat,
+  groqUnavailableReason,
+  parseJsonLoose,
+} from './groqClient.js';
+import { runAgent, detectMentionedNodeIds } from './agent.js';
 
-const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_TEXT_MODEL = 'llama-3.3-70b-versatile';
-const GROQ_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
+import {
+  speakText,
+  stopSpeaking,
+  subscribeSpeech,
+  getActiveSpeechId,
+  emitTtsNotice,
+} from './tts.js';
+
+export {
+  DEFAULT_GROQ_KEY,
+  getActiveGroqKey,
+  saveGroqKey,
+  groqUnavailableReason,
+  speakText,
+  stopSpeaking,
+  subscribeSpeech,
+  getActiveSpeechId,
+  emitTtsNotice,
+};
 
 export const DAYS_LIST = [
   { code: 'Sam', label: 'Samedi' },
@@ -28,28 +56,6 @@ export const STARTING_POINT_IDS = [
   'gare_constantine',
   'mosquee_emir_abdelkader',
 ];
-
-export function getActiveGroqKey() {
-  try {
-    const saved = localStorage.getItem('cirta_groq_api_key');
-    if (saved && saved.trim()) return saved.trim();
-  } catch {
-    // ignore storage errors
-  }
-  return DEFAULT_GROQ_KEY;
-}
-
-export function saveGroqKey(key) {
-  try {
-    if (!key || !key.trim()) {
-      localStorage.removeItem('cirta_groq_api_key');
-    } else {
-      localStorage.setItem('cirta_groq_api_key', key.trim());
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
 
 export function getCurrentDayCode() {
   const jsDay = new Date().getDay(); // 0=Sun..6=Sat
@@ -126,6 +132,15 @@ export function detectLanguage(text = '') {
   if (/[\u0600-\u06FF]/.test(text)) return 'ar';
   const lower = text.toLowerCase();
   const darijaSignals = [
+    'salam',
+    'slm',
+    'saha',
+    'sahit',
+    'labas',
+    'kirak',
+    'kiraki',
+    'wesh',
+    'chkoun',
     'win',
     'nrouh',
     'nakel',
@@ -189,11 +204,11 @@ export function extractConstraints(query, uiOptions = {}) {
 
   // Categories & themes
   const wantsFood =
-    /makl|nakel|naklou|chakhchoukha|trida|tlitli|jawzia|makroud|café|cafe|manger|resto|food|eat|qahwa|مطعم|أكل/.test(lower);
-  const wantsHotel = /hôtel|hotel|dormir|nuit|loger|marriott|novotel|ibis|cirta|hocine|panorama|فندق/.test(lower);
-  const wantsArtisan = /artisan|souk|n7ass|cuivre|gandoura|qatifa|malouf|théâtre|culture|صناعة|تراث/.test(lower);
-  const wantsBridges = /pont|qantra|bridge|gorge|téléphérique|telepherique|passerelle|جسر|جسور/.test(lower);
-  const wantsMuseumOrPalace = /palais|ahmed bey|musée|musee|cirta|tiddis|histoire|romain|numide|ottoman|قصر|متحف/.test(lower);
+    /makl|nakel|naklou|nakoul|chakhchoukha|trida|tlitli|jawzia|makroud|café|cafe|manger|resto|food|eat|qahwa|faim|déjeuner|dejeuner|dîner|diner|pâtisserie|patisserie|gâteau|gateau|jou3an|ji3an|chbe3|ftour|lunch|dinner|breakfast|hungry|restaurant|مطعم|أكل|اكل|جوعان/.test(lower);
+  const wantsHotel = /hôtel|hotel|dormir|nuit|loger|hébergement|hebergement|marriott|novotel|ibis|hocine|panorama|nergod|nbat|فندق|مبيت/.test(lower);
+  const wantsArtisan = /artisan|souk|n7ass|cuivre|gandoura|qatifa|malouf|théâtre|theatre|culture|souvenir|cadeau|hdiya|craft|musique|صناعة|تراث|سوق/.test(lower);
+  const wantsBridges = /pont|qantara|qantra|qnater|bridge|gorge|téléphérique|telepherique|passerelle|panorama|vue|جسر|جسور/.test(lower);
+  const wantsMuseumOrPalace = /palais|ahmed bey|musée|musee|museum|palace|tiddis|histoire|history|tarikh|patrimoine|heritage|monument|romain|numide|ottoman|mosquée|mosquee|mosque|jem3|قصر|متحف|تاريخ|آثار|مسجد/.test(lower);
 
   const requestedCategories = [];
   if (wantsBridges || wantsMuseumOrPalace) requestedCategories.push('monument');
@@ -419,7 +434,7 @@ export function filterAndTraverseKG(constraints, startNodeId = 'place_breche') {
 /**
  * Deterministic Offline Response Generator (Zero API Dependency Fallback)
  */
-function buildOfflineConciergeText(constraints, graphResult) {
+export function buildOfflineConciergeText(constraints, graphResult) {
   const { lang, dayCode, budgetDa, familyOnly } = constraints;
   const { startNode, stops, totalCostDa, closureAlert } = graphResult;
   const names = stops.map((s) => s.name).join(' → ');
@@ -452,84 +467,10 @@ function buildOfflineConciergeText(constraints, graphResult) {
 }
 
 /**
- * Full Neuro-Symbolic Groq RAG + Offline Fallback Pipeline
+ * Full Neuro-Symbolic Agent Pipeline (Plan -> KG Filter -> BFS Traversal -> Conflicts -> Grounded Synthesis)
  */
 export async function runConciergeQuery(query, uiOptions = {}) {
-  const constraints = extractConstraints(query, uiOptions);
-  const graphResult = filterAndTraverseKG(constraints, uiOptions.startNodeId || 'place_breche');
-
-  const compactContext = graphResult.stops.map((s) => ({
-    id: s.id,
-    name: s.name,
-    category: s.category,
-    price_da: s.price_da,
-    walk_min: s.transitFromStart.walkMin,
-    taxi_min: s.transitFromStart.taxiMin,
-    visual_cue: s.visual_cue,
-    source: s.source_name,
-  }));
-
-  const apiKey = getActiveGroqKey();
-  let answerText = '';
-  let engineMode = 'Moteur RCR Offline';
-
-  if (apiKey && navigator.onLine !== false) {
-    try {
-      const systemPrompt = `Tu es CirtaAI, guide touristique neuro-symbolique officiel de Constantine (Algérie).
-RÈGLES STRICTES :
-1. Réponds dans la langue de l'utilisateur (${constraints.lang === 'darija' ? 'Darija algérienne constantinoise en lettres latines chaleureuses' : constraints.lang === 'ar' ? 'Arabe clair' : constraints.lang === 'en' ? 'English' : 'Français'}).
-2. Ne mentionne QUE les lieux vérifiés fournis dans CONTEXTE_KG ci-dessous. N'invente aucun prix ni lieu.
-3. Si ALERTE_FERMETURE est présente, explique brièvement pourquoi le lieu fermé est remplacé.
-4. Sois concis (3-5 phrases max), pratique et chaleureux.
-
-POINT_DEPART: ${graphResult.startNode.name}
-JOUR: ${constraints.dayCode}
-BUDGET_MAX: ${constraints.budgetDa} DA
-COUT_ESTIME: ${graphResult.totalCostDa} DA
-ALERTE_FERMETURE: ${graphResult.closureAlert ? JSON.stringify(graphResult.closureAlert) : 'Aucune'}
-CONTEXTE_KG: ${JSON.stringify(compactContext)}`;
-
-      const res = await fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: GROQ_TEXT_MODEL,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: query },
-          ],
-          temperature: 0.35,
-          max_tokens: 340,
-        }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        const content = data?.choices?.[0]?.message?.content?.trim();
-        if (content) {
-          answerText = content;
-          engineMode = 'Groq Llama-3.3-70B';
-        }
-      }
-    } catch {
-      // Fallback transparently to deterministic RCR response
-    }
-  }
-
-  if (!answerText) {
-    answerText = buildOfflineConciergeText(constraints, graphResult);
-    engineMode = 'Moteur RCR Offline';
-  }
-
-  return {
-    constraints,
-    ...graphResult,
-    answerText,
-    engineMode,
-  };
+  return runAgent(query, uiOptions);
 }
 
 /**
@@ -878,92 +819,88 @@ export const CIRTALENS_DEMO_SAMPLES = [
 ];
 
 export async function identifyLandmarkFromPhoto({ base64DataUrl, fileName = '', sampleNodeId = null }) {
+  const buildNearby = (node) =>
+    (node.nearby_ids || []).slice(0, 3).map((id) => {
+      const target = getNodeById(id);
+      const dist = haversineKm(node.lat, node.lng, target.lat, target.lng);
+      return { node: target, transit: estimateTransit(dist) };
+    });
+
   // 1. If demo sample clicked, match deterministically with realistic confidence
   if (sampleNodeId) {
     const node = getNodeById(sampleNodeId);
-    const nearbyStops = (node.nearby_ids || [])
-      .slice(0, 3)
-      .map((id) => {
-        const target = getNodeById(id);
-        const dist = haversineKm(node.lat, node.lng, target.lat, target.lng);
-        return { node: target, transit: estimateTransit(dist) };
-      });
     return {
       matchedNode: node,
       confidence: 0.97,
       visualDetailsObserved: `${node.architectural_highlights[0]} Repère architectural confirmé sur l'image.`,
       engineMode: 'CirtaLens Vision (Démo Vérifiée)',
-      nearbyStops,
+      nearbyStops: buildNearby(node),
     };
   }
 
   // 2. Try Groq Vision API if online and base64 image provided
-  const apiKey = getActiveGroqKey();
   const catalogList = constantineKG.map((n) => `${n.id}: ${n.name}`).join('\n');
+  let visionError = groqUnavailableReason();
 
-  if (apiKey && base64DataUrl && navigator.onLine !== false) {
-    try {
-      const res = await fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: GROQ_VISION_MODEL,
-          messages: [
+  if (!visionError && base64DataUrl) {
+    const res = await groqChat({
+      model: GROQ_VISION_MODEL,
+      messages: [
+        {
+          role: 'user',
+          content: [
             {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: `Identifie ce monument ou lieu de Constantine en Algérie parmi cette liste exacte (réponds UNIQUEMENT en JSON valide sans markdown : {"matched_node_id": "...", "confidence": 0.92, "visual_details_observed": "..."}):\n${catalogList}`,
-                },
-                {
-                  type: 'image_url',
-                  image_url: { url: base64DataUrl },
-                },
-              ],
+              type: 'text',
+              text: `Identifie ce monument ou lieu de Constantine en Algérie parmi cette liste exacte (réponds UNIQUEMENT en JSON valide sans markdown : {"matched_node_id": "...", "confidence": 0.92, "visual_details_observed": "..."}):\n${catalogList}`,
+            },
+            {
+              type: 'image_url',
+              image_url: { url: base64DataUrl },
             },
           ],
-          temperature: 0.15,
-          max_tokens: 220,
-        }),
-      });
+        },
+      ],
+      temperature: 0.15,
+      max_tokens: 240,
+    });
 
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data?.choices?.[0]?.message?.content || '';
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          const matchedNode = constantineKG.find((n) => n.id === parsed.matched_node_id);
-          if (matchedNode) {
-            const nearbyStops = (matchedNode.nearby_ids || [])
-              .slice(0, 3)
-              .map((id) => {
-                const target = getNodeById(id);
-                const dist = haversineKm(matchedNode.lat, matchedNode.lng, target.lat, target.lng);
-                return { node: target, transit: estimateTransit(dist) };
-              });
-            return {
-              matchedNode,
-              confidence: Number(parsed.confidence) || 0.91,
-              visualDetailsObserved:
-                parsed.visual_details_observed || matchedNode.architectural_highlights[0],
-              engineMode: 'Groq Llama-4-Scout Vision',
-              nearbyStops,
-            };
-          }
-        }
+    if (res.ok) {
+      const parsed = parseJsonLoose(res.content);
+      const matchedNode = parsed && constantineKG.find((n) => n.id === parsed.matched_node_id);
+      if (matchedNode) {
+        return {
+          matchedNode,
+          confidence: Number(parsed.confidence) || 0.91,
+          visualDetailsObserved:
+            parsed.visual_details_observed || matchedNode.architectural_highlights[0],
+          engineMode: `Groq Llama-4-Scout Vision (${res.ms} ms)`,
+          nearbyStops: buildNearby(matchedNode),
+        };
       }
-    } catch {
-      // Fallback transparently below
+      visionError = parsed ? 'UNMATCHED_NODE_ID' : 'INVALID_VISION_JSON';
+    } else {
+      visionError = res.error;
     }
   }
 
   // 3. Deterministic Offline Filename / Keyword Fallback
-  const lowerFile = fileName.toLowerCase();
+  const matchedId = matchNodeIdFromFileName(fileName) || 'pont_sidi_mcid';
+  const matchedNode = getNodeById(matchedId);
+
+  return {
+    matchedNode,
+    confidence: 0.89,
+    visualDetailsObserved: `Reconnaissance offline (${visionError || 'NO_IMAGE'}) : ${matchedNode.architectural_highlights[0]}`,
+    engineMode: `CirtaLens Offline Matcher${visionError ? ` (${visionError})` : ''}`,
+    nearbyStops: buildNearby(matchedNode),
+  };
+}
+
+/**
+ * Offline keyword matcher on the uploaded file name. Returns a node id or null.
+ */
+export function matchNodeIdFromFileName(fileName = '') {
+  const lowerFile = (fileName || '').toLowerCase();
   const keywordPairs = [
     ['mcid', 'pont_sidi_mcid'],
     ['rached', 'pont_sidi_rached'],
@@ -982,29 +919,10 @@ export async function identifyLandmarkFromPhoto({ base64DataUrl, fileName = '', 
     ['marriott', 'hotel_marriott'],
     ['cirta', 'hotel_cirta'],
   ];
-  let matchedId = 'pont_sidi_mcid';
   for (const [kw, id] of keywordPairs) {
-    if (lowerFile.includes(kw)) {
-      matchedId = id;
-      break;
-    }
+    if (lowerFile.includes(kw)) return id;
   }
-  const matchedNode = getNodeById(matchedId);
-  const nearbyStops = (matchedNode.nearby_ids || [])
-    .slice(0, 3)
-    .map((id) => {
-      const target = getNodeById(id);
-      const dist = haversineKm(matchedNode.lat, matchedNode.lng, target.lat, target.lng);
-      return { node: target, transit: estimateTransit(dist) };
-    });
-
-  return {
-    matchedNode,
-    confidence: 0.89,
-    visualDetailsObserved: `Reconnaissance offline activée : ${matchedNode.architectural_highlights[0]}`,
-    engineMode: 'CirtaLens Offline Matcher',
-    nearbyStops,
-  };
+  return null;
 }
 
 /**
@@ -1038,45 +956,29 @@ export async function translateDarijaPhrase(inputText) {
   }
 
   // 2. Groq Llama-3.3-70B live translation
-  const apiKey = getActiveGroqKey();
-  if (apiKey && navigator.onLine !== false) {
-    try {
-      const res = await fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: GROQ_TEXT_MODEL,
-          messages: [
-            {
-              role: 'system',
-              content:
-                'Tu es expert en Darija algérienne constantinoise (Qacentiniya). Traduis la phrase donnée en JSON strict sans markdown : {"darija_latin":"...","darija_ar":"...","fr":"...","en":"...","ar":"...","pronunciation":"...","context_note":"..."}',
-            },
-            { role: 'user', content: q },
-          ],
-          temperature: 0.25,
-          max_tokens: 240,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data?.choices?.[0]?.message?.content || '';
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          return {
-            id: `live_${Date.now()}`,
-            category: 'Traduction IA',
-            ...parsed,
-            engineMode: 'Groq Llama-3.3-70B',
-          };
-        }
-      }
-    } catch {
-      // Fallback below
+  const res = await groqChat({
+    model: GROQ_TEXT_MODEL,
+    messages: [
+      {
+        role: 'system',
+        content:
+          'Tu es expert en Darija algérienne constantinoise (Qacentiniya). Traduis la phrase donnée en JSON strict : {"darija_latin":"...","darija_ar":"...","fr":"...","en":"...","ar":"...","pronunciation":"...","context_note":"..."}',
+      },
+      { role: 'user', content: q },
+    ],
+    temperature: 0.25,
+    max_tokens: 260,
+    json: true,
+  });
+  if (res.ok) {
+    const parsed = parseJsonLoose(res.content);
+    if (parsed) {
+      return {
+        id: `live_${Date.now()}`,
+        category: 'Traduction IA',
+        ...parsed,
+        engineMode: `Groq Llama-3.3-70B (${res.ms} ms)`,
+      };
     }
   }
 
@@ -1084,7 +986,7 @@ export async function translateDarijaPhrase(inputText) {
   if (scoredMatches.length > 0) {
     return {
       ...scoredMatches[0].item,
-      engineMode: 'Dictionnaire Qacentiniya Offline',
+      engineMode: `Dictionnaire Qacentiniya Offline (${res.error || 'NO_MATCH'})`,
     };
   }
 
@@ -1098,31 +1000,45 @@ export async function translateDarijaPhrase(inputText) {
     ar: q,
     pronunciation: `Smah-li khou-ya, ${q}`,
     context_note: 'Formule de politesse constantinoise générée hors-ligne.',
-    engineMode: 'Traducteur Offline',
+    engineMode: `Traducteur Offline (${res.error || 'FALLBACK'})`,
   };
 }
 
+const OPEN_LANDMARK_RE = /\b(pont|passerelle|bridge|place|gorges)\b/i;
+
 /**
- * Web Speech API Audio Narration helper
+ * Only paid/ticketed venues (and never open bridges, squares, or gorges) are eligible for a Chid Blassa pass.
  */
-export function speakText(text, langCode = 'fr') {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const map = {
-      fr: 'fr-FR',
-      en: 'en-US',
-      ar: 'ar-DZ',
-      darija: 'fr-FR',
+export function isPassEligible(node) {
+  if (!node) return false;
+  if (!(Number(node.price_da) > 0)) return false;
+  const hay = `${node.id || ''} ${node.name || ''}`.replace(/_/g, ' ');
+  return !OPEN_LANDMARK_RE.test(hay);
+}
+
+/**
+ * Resize & compress an uploaded image File to JPEG on a <canvas> before base64 encoding.
+ */
+export function resizeImageToJpegDataUrl(file, maxWidth = 800, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
     };
-    utterance.lang = map[langCode] || 'fr-FR';
-    utterance.rate = 0.96;
-    window.speechSynthesis.speak(utterance);
-    return true;
-  } catch {
-    return false;
-  }
+    reader.readAsDataURL(file);
+  });
 }
 
 /**
@@ -1143,4 +1059,239 @@ export function generateOfflinePass(node, options = {}) {
     lng: node.lng,
     sourceName: node.source_name,
   };
+}
+
+/* ==========================================================================
+ * Conversational Chat Layer (text + photo + voice)
+ * ========================================================================== */
+
+// Uses GROQ_TRANSCRIBE_ENDPOINT & GROQ_WHISPER_MODEL imported from ./groqClient.js
+
+/**
+ * Convert chat history ({ role: 'user'|'bot', text }) into Groq messages (last turns only).
+ */
+export function historyToGroqMessages(history = [], maxTurns = 8) {
+  if (!Array.isArray(history)) return [];
+  return history
+    .filter((m) => m && typeof m.text === 'string' && m.text.trim())
+    .slice(-maxTurns)
+    .map((m) => ({
+      role: m.role === 'user' ? 'user' : 'assistant',
+      content: m.role === 'user' && m.image ? `[Photo envoyée] ${m.text}` : m.text,
+    }));
+}
+
+const PLAN_REGEX =
+  /\b(win|wein|where|visit|visiter|visite|itin[ée]raire|parcours|programme|plan|nrouh|nrouhou|nemchi|manger|makla|nakel|naklou|budget|famille|3ayla|family|vendredi|samedi|dimanche|lundi|mardi|mercredi|jeudi|recommande|recommandation|conseille|propose|que faire|quoi faire|activit[ée]s?|sortie|balade|escapade)\b|où|وين|أين|زيارة|مسار|\d{3,5}\s*(da|dzd|dinar)/i;
+
+/**
+ * Decide whether the user wants a full itinerary ('plan') or a simple conversation ('chat').
+ */
+export function detectChatIntent(text = '') {
+  const lower = text.toLowerCase().trim();
+  if (!lower) return 'chat';
+  const c = extractConstraints(text, {});
+  if (c.requestedCategories.length > 0) return 'plan';
+  if (detectMentionedNodeIds(text).length > 0) return 'plan';
+  if (PLAN_REGEX.test(lower)) return 'plan';
+  return 'chat';
+}
+
+function detectChatLanguage(text = '') {
+  const lower = text.toLowerCase();
+  const lang = detectLanguage(text);
+  if (lang === 'fr' && /\b(hello|hi|hey|thanks|thank you|how are you|who are you)\b/.test(lower)) return 'en';
+  return lang;
+}
+
+const OFFLINE_REPLIES = {
+  greeting: {
+    darija:
+      "Wa 3alikoum salam! 👋 Marhba bik f Qacentina. Ana CirtaAI, el guide ta3ek. Tqder tahder m3aya 3la win trouh, win takol, l'hôtels, wla teb3athli taswira ta3 blassa w nqollek wach hiya. Kifach nqder n3awnek?",
+    ar: 'وعليكم السلام! 👋 مرحباً بك في قسنطينة. أنا CirtaAI، دليلك السياحي. يمكنك سؤالي عن الأماكن، المطاعم، الفنادق، أو إرسال صورة لمعلم وسأخبرك ما هو. كيف يمكنني مساعدتك؟',
+    en: "Hello! 👋 Welcome to Constantine. I'm CirtaAI, your local guide. Ask me where to go, where to eat, about hotels, or send me a photo of a place and I'll tell you what it is. How can I help?",
+    fr: "Bonjour ! 👋 Bienvenue à Constantine. Je suis CirtaAI, votre guide local. Demandez-moi où aller, où manger, quel hôtel choisir, ou envoyez-moi une photo d'un lieu et je vous dirai ce que c'est. Comment puis-je vous aider ?",
+  },
+  thanks: {
+    darija: 'Bla jmil khouya! 🙏 Ila 7tajit haja okhra, ana hna.',
+    ar: 'العفو! 🙏 إذا احتجت أي شيء آخر فأنا هنا.',
+    en: "You're welcome! 🙏 I'm here if you need anything else.",
+    fr: 'Avec plaisir ! 🙏 Je reste là si vous avez besoin d’autre chose.',
+  },
+  howareyou: {
+    darija: 'Labas el hamdoulah, w nta? 😊 Wach habit tchouf f Qacentina lyoum?',
+    ar: 'بخير والحمد لله، وأنت؟ 😊 ماذا تحب أن تكتشف في قسنطينة اليوم؟',
+    en: "I'm great, thanks! 😊 What would you like to discover in Constantine today?",
+    fr: 'Très bien, merci ! 😊 Qu’aimeriez-vous découvrir à Constantine aujourd’hui ?',
+  },
+  identity: {
+    darija:
+      "Ana CirtaAI 🤖, guide intelligent ta3 Qacentina. N3ref el qnater, el mat7af, el makla (Chakhchoukha, Jawzia...), l'hôtels, w nfahem el Darija. Tqder tahder m3aya b'el ktiba, b'el sout 🎤 wla b'taswira 📷.",
+    ar: 'أنا CirtaAI 🤖، الدليل الذكي لقسنطينة. أعرف الجسور، المتاحف، الأكلات التقليدية والفنادق. يمكنك محادثتي كتابةً، بالصوت 🎤 أو بإرسال صورة 📷.',
+    en: "I'm CirtaAI 🤖, Constantine's smart guide. I know the bridges, museums, traditional food and hotels. You can chat with me by text, voice 🎤 or photo 📷.",
+    fr: 'Je suis CirtaAI 🤖, le guide intelligent de Constantine. Je connais les ponts, musées, plats traditionnels et hôtels. Vous pouvez me parler par écrit, à la voix 🎤 ou par photo 📷.',
+  },
+  fallback: {
+    darija:
+      "Ma fhemtekch mlih 😅. Jarreb tsaqsini mathalan : « Win nakel Chakhchoukha? », « Wach nchouf f 2 sway3? » wla ab3athli taswira ta3 blassa.",
+    ar: 'لم أفهم جيداً 😅. جرّب مثلاً: «أين آكل الشخشوخة؟»، «ماذا أزور في ساعتين؟» أو أرسل لي صورة لمكان.',
+    en: "I didn't quite get that 😅. Try e.g. “Where can I eat Chakhchoukha?”, “What to visit in 2 hours?” or send me a photo of a place.",
+    fr: "Je n'ai pas bien compris 😅. Essayez par exemple : « Où manger une Chakhchoukha ? », « Que visiter en 2h ? » ou envoyez-moi la photo d'un lieu.",
+  },
+};
+
+function buildOfflineChatReply(text, lang) {
+  const lower = text.toLowerCase();
+  const pick = (key) => OFFLINE_REPLIES[key][lang] || OFFLINE_REPLIES[key].fr;
+  if (/(merci|thanks|thank you|saha|sahit|y3tik|chokran|شكرا|يعطيك|بارك)/.test(lower)) return pick('thanks');
+  if (/(cava|ça va|ca va|labas|la bas|kirak|kiraki|how are you|wach rak|كيف حالك|لاباس|واش راك)/.test(lower))
+    return pick('howareyou');
+  if (/(qui es|t'es qui|chkoun|who are you|ton nom|smitek|من أنت|شكون)/.test(lower)) return pick('identity');
+  if (/(salam|slm|salut|bonjour|bonsoir|hello|\bhi\b|hey|marhba|ahlan|السلام|سلام|مرحبا|أهلا|صباح|مساء)/.test(lower))
+    return pick('greeting');
+  return pick('fallback');
+}
+
+function languageInstruction(lang) {
+  if (lang === 'darija') return 'Darija algérienne constantinoise en lettres latines, ton chaleureux';
+  if (lang === 'ar') return 'Arabe clair';
+  if (lang === 'en') return 'English';
+  return 'Français';
+}
+
+/**
+ * One conversational turn: decides between small-talk and full RCR itinerary planning.
+ */
+export async function runChatTurn(text, options = {}) {
+  const { history = [], startNodeId = 'place_breche', dayCode, budgetDa, familyOnly } = options;
+  const intent = options.forcePlan ? 'plan' : detectChatIntent(text);
+
+  if (intent === 'plan') {
+    const result = await runConciergeQuery(text, { startNodeId, dayCode, budgetDa, familyOnly, history });
+    return { kind: 'plan', text: result.answerText, result, engineMode: result.engineMode, lang: result.constraints.lang };
+  }
+
+  const lang = detectChatLanguage(text);
+  const startNode = getNodeById(startNodeId);
+  const placeNames = constantineKG.map((n) => n.name).join(', ');
+  const systemPrompt = `Tu es CirtaAI, un guide touristique local, sympathique et conversationnel pour Constantine (Algérie).
+- Discute naturellement comme dans une vraie conversation (salutations, questions, petites discussions).
+- Réponds dans la langue de l'utilisateur (${languageInstruction(lang)}). Si l'utilisateur écrit en Darija, réponds en Darija.
+- Sois bref : 1 à 4 phrases. Pas de listes d'itinéraire sauf si l'utilisateur le demande.
+- Pour des recommandations, cite uniquement des lieux de cette liste vérifiée : ${placeNames}. N'invente aucun prix.
+- L'utilisateur peut aussi t'envoyer une photo ou te parler en vocal.
+Position actuelle de l'utilisateur : ${startNode.name}. Jour : ${dayCode || getCurrentDayCode()}.`;
+
+  const res = await groqChat({
+    model: GROQ_TEXT_MODEL,
+    messages: [{ role: 'system', content: systemPrompt }, ...historyToGroqMessages(history), { role: 'user', content: text }],
+    temperature: 0.6,
+    max_tokens: 300,
+  });
+  if (res.ok) {
+    return { kind: 'chat', text: res.content, engineMode: `Groq Live (${res.ms} ms)`, lang };
+  }
+
+  return { kind: 'chat', text: buildOfflineChatReply(text, lang), engineMode: `Offline Fallback (${res.error})`, lang };
+}
+
+function nodeStoryForLang(node, lang) {
+  if (lang === 'darija') return node.story_darija || node.story_fr;
+  if (lang === 'ar') return node.story_ar || node.story_fr;
+  if (lang === 'en') return node.story_en || node.story_fr;
+  return node.story_fr;
+}
+
+/**
+ * Photo turn: identify the place in the picture and answer the user's question about it.
+ */
+export async function runImageChat({ dataUrl, fileName = '', question = '', history = [] }) {
+  const lang = question.trim() ? detectChatLanguage(question) : 'fr';
+  let visionError = groqUnavailableReason();
+
+  if (!visionError && dataUrl) {
+    const catalogList = constantineKG.map((n) => `${n.id}: ${n.name}`).join('\n');
+    const instruction = `Tu es CirtaAI, guide touristique de Constantine (Algérie). L'utilisateur t'envoie une photo.
+Question de l'utilisateur : "${question.trim() || 'Qu’est-ce que c’est ?'}"
+1. Si la photo montre un lieu de la liste ci-dessous, identifie-le et raconte brièvement son histoire + un conseil pratique.
+2. Sinon, décris ce que tu vois et réponds à la question en restant honnête (ne prétends pas reconnaître un lieu si tu n'es pas sûr).
+Langue de la réponse : ${languageInstruction(lang)}. 2 à 5 phrases.
+Réponds UNIQUEMENT en JSON valide sans markdown : {"matched_node_id": "<id ou null>", "reply": "..."}
+Liste :
+${catalogList}`;
+
+    const res = await groqChat({
+      model: GROQ_VISION_MODEL,
+      messages: [
+        ...historyToGroqMessages(history, 4),
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: instruction },
+            { type: 'image_url', image_url: { url: dataUrl } },
+          ],
+        },
+      ],
+      temperature: 0.3,
+      max_tokens: 400,
+    });
+    if (res.ok) {
+      const parsed = parseJsonLoose(res.content);
+      const reply = (parsed?.reply || res.content || '').trim();
+      const matchedNode = parsed ? constantineKG.find((n) => n.id === parsed.matched_node_id) || null : null;
+      if (reply) return { kind: 'image', text: reply, matchedNode, engineMode: `Groq Llama-4-Scout Vision (${res.ms} ms)`, lang };
+    } else {
+      visionError = res.error;
+    }
+  }
+
+  // Offline: only file-name matching is possible -> be honest about it
+  const matchedId = matchNodeIdFromFileName(fileName);
+  if (matchedId) {
+    const node = getNodeById(matchedId);
+    return {
+      kind: 'image',
+      text: `📍 **${node.name}**\n\n${nodeStoryForLang(node, lang)}\n\n👀 ${node.visual_cue}`,
+      matchedNode: node,
+      engineMode: `CirtaLens Offline Matcher (${visionError || 'NO_IMAGE'})`,
+      lang,
+    };
+  }
+
+  const offlineMsg = {
+    darija:
+      "Wsoltni taswira 📷 bessah f mode offline ma nqderch nhallelha mlih. Zid clé API Groq (🔑 el fouq) bach nqder nchouf tsawer, wla qolli b'el ktiba win rak.",
+    ar: 'وصلتني الصورة 📷 لكن في الوضع غير المتصل لا يمكنني تحليلها. أضف مفتاح Groq (🔑 في الأعلى) لتفعيل تحليل الصور، أو أخبرني كتابةً أين أنت.',
+    en: "Got your photo 📷, but in offline mode I can't analyse images. Add a Groq API key (🔑 at the top) to enable vision, or tell me in text where you are.",
+    fr: "Photo bien reçue 📷, mais en mode hors-ligne je ne peux pas l'analyser. Ajoutez une clé API Groq (🔑 en haut) pour activer la vision, ou dites-moi par écrit où vous êtes.",
+  };
+  return { kind: 'image', text: offlineMsg[lang] || offlineMsg.fr, matchedNode: null, engineMode: `Offline Fallback (${visionError || 'NO_IMAGE'})`, lang };
+}
+
+/**
+ * Voice: transcribe recorded audio with Groq Whisper (handles Darija / Arabic / French).
+ */
+export async function transcribeAudio(blob) {
+  const apiKey = getActiveGroqKey();
+  if (!apiKey) throw new Error('NO_KEY');
+  const ext = (blob.type || '').includes('mp4') ? 'mp4' : (blob.type || '').includes('ogg') ? 'ogg' : 'webm';
+  const form = new FormData();
+  form.append('file', blob, `voice.${ext}`);
+  form.append('model', GROQ_WHISPER_MODEL);
+  form.append('response_format', 'json');
+  const res = await fetch(GROQ_TRANSCRIBE_ENDPOINT, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: form,
+  });
+  if (!res.ok) throw new Error(`TRANSCRIBE_${res.status}`);
+  const data = await res.json();
+  return (data?.text || '').trim();
+}
+
+/**
+ * Speak a chat reply aloud using the multilingual TTS engine.
+ */
+export function speakReply(text, lang = 'fr', onEnd) {
+  return speakText(text, lang, { id: `chat_${Date.now()}`, onEnd });
 }

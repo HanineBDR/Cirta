@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Compass,
   Clock,
@@ -43,11 +43,25 @@ export default function App() {
   const [activePass, setActivePass] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
   const [externalQueryTrigger, setExternalQueryTrigger] = useState(null);
+  const [activeRoute, setActiveRoute] = useState(null);
+  const toastTimerRef = useRef(null);
 
   const showToast = (msg) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 4000);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(''), 4500);
   };
+
+  useEffect(() => {
+    const onTtsNotice = (ev) => {
+      if (ev?.detail) showToast(ev.detail);
+    };
+    window.addEventListener('cirta:tts-notice', onTtsNotice);
+    return () => {
+      window.removeEventListener('cirta:tts-notice', onTtsNotice);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const handleOpenPass = (node) => {
     const pass = generateOfflinePass(node, { dayLabel: dayCode });
@@ -176,6 +190,8 @@ export default function App() {
             onChangeDayCode={setDayCode}
             onOpenCirtaLens={() => setCirtaLensOpen(true)}
             onOpenPass={handleOpenPass}
+            onPlanGenerated={(planResult) => setActiveRoute(planResult)}
+            onViewOnMap={() => setActiveTab('map')}
             externalQueryTrigger={externalQueryTrigger}
             onConsumedExternalQuery={() => setExternalQueryTrigger(null)}
           />
@@ -196,6 +212,8 @@ export default function App() {
             focusedNodeId={focusedMapNodeId}
             onOpenPass={handleOpenPass}
             dayCode={dayCode}
+            activeRoute={activeRoute}
+            onClearRoute={() => setActiveRoute(null)}
           />
         )}
 
